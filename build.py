@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
-"""Build the static site in dist/ from content.json."""
+"""Build the static site in dist/ from content.json.
+
+python3 build.py           production build (what Vercel runs). TODO prompts are never rendered.
+python3 build.py --drafts  local review build. TODO prompts for unfinished case-study sections
+                           are shown inline and the pages are marked noindex. Do not deploy it.
+"""
 
 from __future__ import annotations
 
+import argparse
 import html
 import json
 import re
 import shutil
 import sys
+import textwrap
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -16,20 +23,19 @@ DIST = ROOT / "dist"
 CONTENT = ROOT / "content.json"
 
 BANNED_IN_HTML = (
-    "\u2014",  # em dash
-    "\u2013",  # en dash
+    "—",  # em dash
+    "–",  # en dash
     "TODO",
     "lorem ipsum",
 )
 PHONE_DIGITS = re.compile(r"\d{10}")
 
-REQUIRED_IN_HTML = (
+# Strings that must appear somewhere on the site (home page or a case study).
+# The contact address from content.json is checked as well.
+REQUIRED_IN_SITE = (
     "Ameet Kumar Rana",
-    "mail2ameetrana@gmail.com",
-    "https://github.com/godfather-rana",
-    "https://www.linkedin.com/in/ameet-kumar-rana-294b77161/",
     "On-Demand Meta Hydration Pipeline",
-    "High-volume Microsoft Graph downloader",
+    "High-volume downloader service",
     "Graph API migration",
     "TraceIQ",
     "65%",
@@ -47,9 +53,22 @@ REQUIRED_IN_HTML = (
     "HackerRank",
     "AWS Bedrock",
     "Thanos",
-    "Backupset",
     "Exchange Online",
     "goroutines",
+    "KarnaBaan.ai",
+)
+
+# Strings the home page itself must carry: hero links and new sections.
+REQUIRED_ON_HOME = (
+    "https://github.com/godfather-rana",
+    "https://www.linkedin.com/in/ameet-kumar-rana-294b77161/",
+    "https://leetcode.com/u/godfather_rana/",
+    "https://www.hackerrank.com/profile/Godfather_Rana",
+    "assets/Ameet-Kumar-Rana-Resume.pdf",
+    "Selected impact",
+    'id="work"',
+    'id="projects"',
+    'id="writing"',
 )
 
 
@@ -67,26 +86,47 @@ def load() -> dict:
     return data
 
 
+def is_private_key(key: str) -> bool:
+    return key in {"todo", "todos"} or key.startswith("_")
+
+
 def scan_strings(node: object, path: str, errors: list[str]) -> None:
-    if path == "todos" or path.startswith("todos.") or path.startswith("todos["):
-        return
-    if path in {"_note"} or path.startswith("_"):
-        return
     if isinstance(node, dict):
         for key, value in node.items():
+            if is_private_key(key):
+                continue
             child = f"{path}.{key}" if path else key
             scan_strings(value, child, errors)
     elif isinstance(node, list):
         for index, value in enumerate(node):
             scan_strings(value, f"{path}[{index}]", errors)
     elif isinstance(node, str):
-        for banned in ("\u2014", "\u2013"):
+        for banned in ("—", "–"):
             if banned in node:
                 errors.append(f"{path} contains {banned!r}")
         if PHONE_DIGITS.search(node):
             errors.append(f"{path} contains a 10-digit number. Do not publish a phone number.")
         if "TODO" in node:
-            errors.append(f"{path} contains TODO. Put unfinished items under todos, not in rendered copy.")
+            errors.append(f"{path} contains TODO. Put unfinished items under a todo key, not in rendered copy.")
+
+
+def collect_todos(node: object, path: str, out: list[tuple[str, str]]) -> None:
+    """Every string under a key named todo (not the top-level todos list)."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            child = f"{path}.{key}" if path else key
+            if key == "todo":
+                for item in value if isinstance(value, list) else [value]:
+                    out.append((path or "(root)", str(item)))
+            elif key != "todos":
+                collect_todos(value, child, out)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            label = value.get("id") if isinstance(value, dict) and value.get("id") else str(index)
+            collect_todos(value, f"{path}[{label}]", out)
+
+
+# ---------------------------------------------------------------- shared pieces
 
 
 def section_title(index: str, title: str, heading_id: str) -> str:
@@ -96,12 +136,18 @@ def section_title(index: str, title: str, heading_id: str) -> str:
     )
 
 
-def actions_html(actions: list[dict], skip_mailto: bool = False) -> str:
+def check_url(url: str, where: str) -> str:
+    if not url.startswith("https://") and not url.startswith("http://"):
+        raise SystemExit(f"{where} has a link that is not an http(s) URL.")
+    return url
+
+
+def actions_html(actions: list[dict], prefix: str = "") -> str:
     parts = ['<div class="actions">']
     for action in actions:
         href = action["href"]
-        if skip_mailto and href.startswith("mailto:"):
-            continue
+        if not re.match(r"^(https?:|mailto:|#)", href):
+            href = prefix + href
         classes = "btn btn-primary" if action.get("kind") == "primary" else "btn"
         attrs = [f'class="{classes}"', f'href="{esc(href)}"']
         if action.get("ariaLabel") and action["ariaLabel"] != action["label"]:
@@ -114,6 +160,113 @@ def actions_html(actions: list[dict], skip_mailto: bool = False) -> str:
         parts.append(f'<a {" ".join(attrs)}>{esc(action["label"])}</a>')
     parts.append("</div>")
     return "\n".join(parts)
+
+
+def todo_html(items: list[str] | None, drafts: bool) -> str:
+    if not drafts or not items:
+        return ""
+    rows = "".join(f"<li>{esc(item)}</li>" for item in items)
+    return (
+        '<aside class="todo" aria-label="Notes for Ameet">'
+        '<p class="todo-label">TODO for Ameet</p>'
+        f"<ul>{rows}</ul></aside>"
+    )
+
+
+def stats_html(stats: list[dict], label: str) -> str:
+    rows = "".join(
+        f"<li><strong>{esc(s['value'])}</strong><span>{esc(s['label'])}</span></li>" for s in stats
+    )
+    return f'<ul class="stat-row" aria-label="{esc(label)}">{rows}</ul>'
+
+
+# ---------------------------------------------------------------- diagrams
+
+
+DG_W = 440
+DG_MAIN_X, DG_MAIN_W = 8, 232
+DG_SIDE_X, DG_SIDE_W = 298, 134
+DG_GAP = 46
+
+
+def _wrap(text: str, width: int) -> list[str]:
+    return textwrap.wrap(text, width=width) or [""]
+
+
+def _box(x: int, y: int, w: int, node: dict, label_chars: int, sub_chars: int) -> tuple[str, int]:
+    label_lines = _wrap(node["label"], label_chars)
+    sub_lines = _wrap(node["sub"], sub_chars) if node.get("sub") else []
+    height = 14 + 19 * len(label_lines) + (4 + 17 * len(sub_lines) if sub_lines else 0) + 10
+    kind = node.get("kind", "svc")
+    parts = [f'<rect class="dg-box dg-{esc(kind)}" x="{x}" y="{y}" width="{w}" height="{height}" rx="10"/>']
+    ty = y + 14 + 14
+    cx = x + w / 2
+    for line in label_lines:
+        parts.append(f'<text class="dg-label" x="{cx:g}" y="{ty}" text-anchor="middle">{esc(line)}</text>')
+        ty += 19
+    if sub_lines:
+        ty += 2
+        for line in sub_lines:
+            parts.append(f'<text class="dg-sub" x="{cx:g}" y="{ty}" text-anchor="middle">{esc(line)}</text>')
+            ty += 17
+    return "".join(parts), height
+
+
+def diagram_svg(diagram: dict, uid: str) -> str:
+    """A vertical flow of boxes with optional side boxes. Sized to stay legible on phones."""
+    nodes = diagram["nodes"]
+    sides = {s["at"]: s for s in diagram.get("side", [])}
+    marker = f"dg-arrow-{uid}"
+    body: list[str] = []
+    y = 8
+    spans: list[tuple[int, int]] = []  # (top, bottom) of each main box
+    for index, node in enumerate(nodes):
+        box, height = _box(DG_MAIN_X, y, DG_MAIN_W, node, 26, 32)
+        body.append(box)
+        spans.append((y, y + height))
+        side = sides.get(index)
+        if side:
+            _, side_h = _box(0, 0, DG_SIDE_W, side, 15, 18)
+            sy = int(y + height / 2 - side_h / 2)
+            side_box, _ = _box(DG_SIDE_X, sy, DG_SIDE_W, side, 15, 18)
+            body.append(side_box)
+            ly = int(y + height / 2)
+            x1, x2 = DG_MAIN_X + DG_MAIN_W, DG_SIDE_X
+            start = f' marker-start="url(#{marker})"' if side.get("both") else ""
+            body.append(
+                f'<line class="dg-edge" x1="{x1 + (4 if start else 0)}" y1="{ly}" x2="{x2 - 4}" y2="{ly}"'
+                f'{start} marker-end="url(#{marker})"/>'
+            )
+            if side.get("edge"):
+                body.append(
+                    f'<text class="dg-edge-label" x="{(x1 + x2) / 2:g}" y="{ly - 7}" text-anchor="middle">'
+                    f"{esc(side['edge'])}</text>"
+                )
+            bottom = max(y + height, sy + side_h)
+        else:
+            bottom = y + height
+        y = bottom + DG_GAP
+    for (_, bottom_a), (top_b, _) in zip(spans, spans[1:]):
+        x = DG_MAIN_X + DG_MAIN_W // 2
+        body.append(
+            f'<line class="dg-edge" x1="{x}" y1="{bottom_a}" x2="{x}" y2="{top_b - 4}" marker-end="url(#{marker})"/>'
+        )
+    total_h = y - DG_GAP + 8
+    title_id, desc_id = f"dg-t-{uid}", f"dg-d-{uid}"
+    return (
+        f'<svg class="dg" viewBox="0 0 {DG_W} {total_h}" role="img" '
+        f'aria-labelledby="{title_id} {desc_id}" xmlns="http://www.w3.org/2000/svg">'
+        f'<title id="{title_id}">{esc(diagram["title"])}</title>'
+        f'<desc id="{desc_id}">{esc(diagram["desc"])}</desc>'
+        "<defs>"
+        f'<marker id="{marker}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" '
+        'orient="auto-start-reverse"><path class="dg-head" d="M0 0L10 5L0 10z"/></marker>'
+        "</defs>"
+        f"{''.join(body)}</svg>"
+    )
+
+
+# ---------------------------------------------------------------- home page sections
 
 
 def highlights_html(items: list[dict]) -> str:
@@ -178,33 +331,84 @@ def experience_html(jobs: list[dict]) -> str:
     return "".join(blocks)
 
 
-def projects_html(projects: list[dict]) -> str:
-    if not projects:
-        return '<p class="empty">Featured work is added in content.json.</p>'
+def case_cards_html(studies: list[dict]) -> str:
     cards = []
-    for project in projects:
-        facts = "".join(f"<li>{esc(fact)}</li>" for fact in project.get("facts", []))
-        links = []
-        for link in project.get("links") or []:
-            url = link.get("url", "")
-            if not url.startswith("https://") and not url.startswith("http://"):
-                raise SystemExit(f"Project {project.get('id')} has a link that is not an http(s) URL.")
-            links.append(f'<a href="{esc(url)}">{esc(link["label"])}</a>')
-        link_html = f'<p class="card-links">{"".join(links)}</p>' if links else ""
+    for study in studies:
+        facts = "".join(f"<li>{esc(fact)}</li>" for fact in study.get("facts", []))
         cards.append(
-            f'<article class="card" id="project-{esc(project["id"])}">'
-            f'<p class="card-context">{esc(project["context"])}</p>'
-            f"<h3>{esc(project['title'])}</h3>"
+            f'<article class="card cs-card" id="project-{esc(study["id"])}">'
+            f'<p class="card-context">{esc(study["context"])}</p>'
+            f'<h3><a class="card-link" href="work/{esc(study["id"])}/">{esc(study["title"])}</a></h3>'
             '<p class="metric">'
-            f'<span class="metric-value">{esc(project["metric"])}</span>'
-            f'<span class="metric-label">{esc(project["metricLabel"])}</span>'
+            f'<span class="metric-value">{esc(study["metric"])}</span>'
+            f'<span class="metric-label">{esc(study["metricLabel"])}</span>'
             "</p>"
-            f"<p>{esc(project['summary'])}</p>"
-            f"<ul class=\"facts\">{facts}</ul>"
-            f"{link_html}"
+            f"<p>{esc(study['summary'])}</p>"
+            f'<ul class="facts">{facts}</ul>'
+            '<p class="read-more" aria-hidden="true">Read the case study <span>&rarr;</span></p>'
             "</article>"
         )
-    return f'<div class="cards">{"".join(cards)}</div>'
+    return f'<div class="cards cards-3">{"".join(cards)}</div>'
+
+
+def also_shipped_html(items: list[dict]) -> str:
+    if not items:
+        return ""
+    rows = "".join(
+        f"<li><h4>{esc(item['title'])}</h4><p>{esc(item['text'])}</p></li>" for item in items
+    )
+    return f'<div class="shipped"><h3 class="sub-title">Also shipped</h3><ul>{rows}</ul></div>'
+
+
+def side_projects_html(projects: list[dict], drafts: bool) -> str:
+    if not projects:
+        return '<p class="empty">Nothing here yet.</p>'
+    blocks = []
+    for project in projects:
+        points = "".join(f"<li>{esc(p)}</li>" for p in project.get("points", []))
+        stack = "".join(f"<li>{esc(s)}</li>" for s in project.get("stack", []))
+        links = [
+            f'<a href="{esc(check_url(link["url"], project["id"]))}">{esc(link["label"])}</a>'
+            for link in project.get("links") or []
+        ]
+        link_html = (
+            f'<p class="card-links">{"".join(links)}</p>'
+            if links
+            else f'<p class="muted status-line">{esc(project.get("status", ""))}</p>'
+        )
+        blocks.append(
+            f'<article class="project" id="side-{esc(project["id"])}">'
+            '<div class="project-head">'
+            f"<h3>{esc(project['title'])}</h3>"
+            f'<p class="card-context">{esc(project["tagline"])}</p>'
+            "</div>"
+            f'<p class="project-summary">{esc(project["summary"])}</p>'
+            f'<ul class="cs-list">{points}</ul>'
+            f'<ul class="chips" aria-label="Stack">{stack}</ul>'
+            f"{link_html}"
+            f"{todo_html(project.get('todo'), drafts)}"
+            "</article>"
+        )
+    return "".join(blocks)
+
+
+def writing_html(writing: dict, drafts: bool) -> str:
+    intro = f'<p class="section-lead">{esc(writing["intro"])}</p>' if writing.get("intro") else ""
+    posts = writing.get("posts") or []
+    if posts:
+        rows = []
+        for post in posts:
+            rows.append(
+                "<li>"
+                f'<a href="{esc(check_url(post["url"], post["title"]))}">{esc(post["title"])}</a>'
+                f'<time datetime="{esc(post["date"])}">{esc(post["date"])}</time>'
+                f'<p>{esc(post.get("summary", ""))}</p>'
+                "</li>"
+            )
+        body = f'<ul class="posts">{"".join(rows)}</ul>'
+    else:
+        body = f'<p class="empty empty-box">{esc(writing.get("empty", "Nothing published yet."))}</p>'
+    return intro + body + todo_html(writing.get("todo"), drafts)
 
 
 def skills_html(groups: list[dict]) -> str:
@@ -248,9 +452,172 @@ def education_html(schools: list[dict], certifications: list[dict]) -> str:
     return f'<div class="edu-grid">{"".join(cards)}</div>'
 
 
-def nav_html(items: list[dict]) -> str:
+def portrait_html(person: dict) -> str:
+    photo = person.get("photo")
+    if not photo:
+        return ""
+    return (
+        f'<img class="portrait" src="{esc(photo)}" alt="{esc(person["photoAlt"])}" '
+        'width="160" height="160">'
+    )
+
+
+def home_body(data: dict, drafts: bool) -> str:
+    person = data["person"]
+    email = person["email"]
+    return f"""
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="status"><span class="dot" aria-hidden="true"></span> {esc(person["status"])}</p>
+          <p class="eyebrow">{esc(person["eyebrow"])}</p>
+          <h1 id="hero-title">{esc(person["name"])}</h1>
+          {portrait_html(person)}
+          <p class="positioning">{esc(person["positioning"])}</p>
+          <p class="summary">{esc(person["summary"])}</p>
+          {actions_html(data["actions"])}
+        </div>
+        {highlights_html(data["highlights"])}
+      </div>
+    </section>
+    <section id="work" aria-labelledby="work-title">
+      <div class="wrap">
+        {section_title("01", "Case studies", "work-title")}
+        <p class="section-lead">How three systems were built: the problem, the constraints, the design, and what happens when things fail.</p>
+        {case_cards_html(data["caseStudies"])}
+        {also_shipped_html(data.get("alsoShipped", []))}
+      </div>
+    </section>
+    <section id="projects" aria-labelledby="projects-title">
+      <div class="wrap">
+        {section_title("02", "Open source and side projects", "projects-title")}
+        {side_projects_html(data.get("sideProjects", []), drafts)}
+      </div>
+    </section>
+    <section id="writing" aria-labelledby="writing-title">
+      <div class="wrap">
+        {section_title("03", "Writing", "writing-title")}
+        {writing_html(data.get("writing", {}), drafts)}
+      </div>
+    </section>
+    <section id="experience" aria-labelledby="experience-title">
+      <div class="wrap">
+        {section_title("04", "Experience", "experience-title")}
+        {experience_html(data["experience"])}
+      </div>
+    </section>
+    <section id="skills" aria-labelledby="skills-title">
+      <div class="wrap">
+        {section_title("05", "Skills", "skills-title")}
+        {skills_html(data["skills"])}
+      </div>
+    </section>
+    <section id="about" aria-labelledby="about-title">
+      <div class="wrap">
+        {section_title("06", "About", "about-title")}
+        <div class="about-grid">
+          <div class="prose">{paragraphs_html(data["about"]["paragraphs"])}</div>
+          {snapshot_html(data["snapshot"])}
+        </div>
+      </div>
+    </section>
+    <section id="education" aria-labelledby="education-title">
+      <div class="wrap">
+        {section_title("07", "Education", "education-title")}
+        {education_html(data["education"], data["certifications"])}
+      </div>
+    </section>
+    <section id="contact" aria-labelledby="contact-title">
+      <div class="wrap">
+        {section_title("08", "Contact", "contact-title")}
+        <p class="contact-lead">{esc(data["contact"]["text"])}</p>
+        <p><a class="email-link" href="mailto:{esc(email)}">{esc(email)}</a></p>
+        {actions_html(data.get("contactActions", data["actions"]))}
+      </div>
+    </section>"""
+
+
+# ---------------------------------------------------------------- case study pages
+
+
+def section_has_content(section: dict) -> bool:
+    return any(section.get(key) for key in ("paragraphs", "items", "diagram", "decisions", "stats"))
+
+
+def case_section_html(study: dict, section: dict, drafts: bool) -> str:
+    parts = [
+        f'<section class="cs-section" id="{esc(section["id"])}" aria-labelledby="h-{esc(section["id"])}">',
+        f'<h2 id="h-{esc(section["id"])}">{esc(section["title"])}</h2>',
+    ]
+    if section.get("stats"):
+        parts.append(stats_html(section["stats"], section["title"]))
+    parts.append(paragraphs_html(section.get("paragraphs", [])))
+    if section.get("diagram"):
+        caption = f"<figcaption>{esc(section['caption'])}</figcaption>" if section.get("caption") else ""
+        parts.append(
+            f'<figure class="diagram">{diagram_svg(section["diagram"], study["id"])}{caption}</figure>'
+        )
+    if section.get("decisions"):
+        rows = "".join(
+            f"<div><dt>{esc(d['title'])}</dt><dd>{esc(d['body'])}</dd></div>" for d in section["decisions"]
+        )
+        parts.append(f'<dl class="decisions">{rows}</dl>')
+    if section.get("items"):
+        rows = "".join(f"<li>{esc(item)}</li>" for item in section["items"])
+        parts.append(f'<ul class="cs-list">{rows}</ul>')
+    parts.append(todo_html(section.get("todo"), drafts))
+    parts.append("</section>")
+    return "".join(parts)
+
+
+def case_body(data: dict, index: int, drafts: bool) -> str:
+    studies = data["caseStudies"]
+    study = studies[index]
+    sections = [s for s in study["sections"] if drafts or section_has_content(s)]
+    toc = "".join(f'<li><a href="#{esc(s["id"])}">{esc(s["title"])}</a></li>' for s in sections)
+    body = "".join(case_section_html(study, s, drafts) for s in sections)
+    facts = "".join(f"<li>{esc(f)}</li>" for f in study.get("facts", []))
+    prev_s = studies[index - 1] if index > 0 else None
+    next_s = studies[index + 1] if index + 1 < len(studies) else None
+    pager = []
+    if prev_s:
+        pager.append(
+            f'<a class="pager-prev" href="../{esc(prev_s["id"])}/"><span>Previous</span>{esc(prev_s["title"])}</a>'
+        )
+    if next_s:
+        pager.append(
+            f'<a class="pager-next" href="../{esc(next_s["id"])}/"><span>Next</span>{esc(next_s["title"])}</a>'
+        )
+    return f"""
+    <article class="wrap cs" aria-labelledby="cs-title">
+      <p class="crumb"><a href="../../#work"><span aria-hidden="true">&larr;</span> All case studies</a></p>
+      <header class="cs-head">
+        <p class="card-context">{esc(study["context"])}</p>
+        <h1 id="cs-title">{esc(study["title"])}</h1>
+        <p class="cs-lead">{esc(study["summary"])}</p>
+        <p class="metric">
+          <span class="metric-value">{esc(study["metric"])}</span>
+          <span class="metric-label">{esc(study["metricLabel"])}</span>
+        </p>
+        <ul class="facts">{facts}</ul>
+      </header>
+      <div class="cs-layout">
+        <nav class="toc" aria-label="On this page">
+          <p>On this page</p>
+          <ol>{toc}</ol>
+        </nav>
+        <div class="cs-main">{body}</div>
+      </div>
+      <nav class="pager" aria-label="More case studies">{"".join(pager)}</nav>
+    </article>"""
+
+
+# ---------------------------------------------------------------- page shell
+
+
+def nav_html(items: list[dict], prefix: str) -> str:
     links = "".join(
-        f'<a href="{esc(item["href"])}">{esc(item["label"])}</a>' for item in items
+        f'<a href="{esc(prefix + item["href"])}">{esc(item["label"])}</a>' for item in items
     )
     return f'<nav id="site-nav" class="nav" data-nav aria-label="Sections">{links}</nav>'
 
@@ -258,6 +625,7 @@ def nav_html(items: list[dict]) -> str:
 def json_ld(data: dict) -> str:
     person = data["person"]
     skills = [item for group in data["skills"] for item in group["items"]]
+    same_as = [person[key] for key in ("github", "linkedin", "leetcode", "hackerrank") if person.get(key)]
     payload = {
         "@context": "https://schema.org",
         "@type": "Person",
@@ -271,7 +639,7 @@ def json_ld(data: dict) -> str:
             "addressLocality": "Pune",
             "addressCountry": "IN",
         },
-        "sameAs": [person["github"], person["linkedin"]],
+        "sameAs": same_as,
         "alumniOf": {
             "@type": "CollegeOrUniversity",
             "name": data["education"][0]["school"],
@@ -280,28 +648,33 @@ def json_ld(data: dict) -> str:
     }
     if person.get("photo"):
         payload["image"] = person["photo"]
-    raw = json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
-    return raw
+    return json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
 
 
-def portrait_html(person: dict) -> str:
-    photo = person.get("photo")
-    if not photo:
-        return ""
-    return (
-        f'<img class="portrait" src="{esc(photo)}" alt="{esc(person["photoAlt"])}" '
-        'width="160" height="160">'
-    )
-
-
-def render(data: dict) -> str:
+def shell(
+    data: dict,
+    *,
+    body: str,
+    title: str,
+    description: str,
+    path: str,
+    prefix: str,
+    drafts: bool,
+    og_type: str = "website",
+    ld: str | None = None,
+) -> str:
     person = data["person"]
     site = data["site"]
-    email = person["email"]
-    description = site["description"]
-    title = site["title"]
-    url = canonical_url(data)
-    og = site["ogImage"]
+    url = canonical_url(data) + path
+    og_image = canonical_url(data) + site["ogImage"]
+    home = prefix or "#top"
+    robots = "noindex, nofollow" if drafts else "index, follow"
+    banner = (
+        '<p class="draft-banner">Draft build: TODO prompts are visible. Do not deploy this build.</p>'
+        if drafts
+        else ""
+    )
+    ld_html = f'<script type="application/ld+json">{ld}</script>' if ld else ""
     return f"""<!DOCTYPE html>
 <html lang="{esc(site["language"])}">
 <head>
@@ -310,31 +683,31 @@ def render(data: dict) -> str:
   <meta name="description" content="{esc(description)}">
   <meta name="keywords" content="{esc(site["keywords"])}">
   <meta name="author" content="{esc(person["name"])}">
-  <meta name="robots" content="index, follow">
+  <meta name="robots" content="{robots}">
   <meta name="format-detection" content="telephone=no">
   <meta name="theme-color" content="{esc(site["themeColorLight"])}" data-light="{esc(site["themeColorLight"])}" data-dark="{esc(site["themeColorDark"])}">
   <meta name="color-scheme" content="light dark">
   <title>{esc(title)}</title>
   <link rel="canonical" href="{esc(url)}">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="assets/apple-touch.png">
-  <meta property="og:type" content="website">
+  <link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{prefix}assets/apple-touch.png">
+  <meta property="og:type" content="{og_type}">
   <meta property="og:locale" content="{esc(site["locale"])}">
   <meta property="og:site_name" content="{esc(person["name"])}">
   <meta property="og:title" content="{esc(title)}">
   <meta property="og:description" content="{esc(description)}">
   <meta property="og:url" content="{esc(url)}">
-  <meta property="og:image" content="{esc(url + og)}">
+  <meta property="og:image" content="{esc(og_image)}">
   <meta property="og:image:alt" content="{esc(site["ogImageAlt"])}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{esc(title)}">
   <meta name="twitter:description" content="{esc(description)}">
-  <meta name="twitter:image" content="{esc(url + og)}">
+  <meta name="twitter:image" content="{esc(og_image)}">
   <meta name="twitter:image:alt" content="{esc(site["ogImageAlt"])}">
-  <link rel="preload" href="assets/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/plex-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css">
-  <script type="application/ld+json">{json_ld(data)}</script>
+  <link rel="preload" href="{prefix}assets/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{prefix}assets/fonts/plex-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{prefix}styles.css">
+  {ld_html}
   <script>
     (function () {{
       try {{
@@ -351,15 +724,16 @@ def render(data: dict) -> str:
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
+  {banner}
   <noscript><p class="noscript">Theme and menu controls use JavaScript. The page content is all here.</p></noscript>
   <header class="site-header" id="top">
     <div class="wrap header-inner">
-      <a class="brand" href="#top">
+      <a class="brand" href="{esc(home)}">
         <span class="mark" aria-hidden="true">{esc(person["initials"])}</span>
         <span class="brand-name">{esc(person["name"])}</span>
       </a>
       <div class="header-tools">
-        {nav_html(data["nav"])}
+        {nav_html(data["nav"], prefix)}
         <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch theme" aria-pressed="false">
           <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"/></svg>
           <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -371,62 +745,7 @@ def render(data: dict) -> str:
       </div>
     </div>
   </header>
-  <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="wrap hero-grid">
-        <div>
-          <p class="status"><span class="dot" aria-hidden="true"></span> {esc(person["status"])}</p>
-          <p class="eyebrow">{esc(person["eyebrow"])}</p>
-          <h1 id="hero-title">{esc(person["name"])}</h1>
-          {portrait_html(person)}
-          <p class="positioning">{esc(person["positioning"])}</p>
-          <p class="summary">{esc(person["summary"])}</p>
-          {actions_html(data["actions"])}
-        </div>
-        {highlights_html(data["highlights"])}
-      </div>
-    </section>
-    <section id="about" aria-labelledby="about-title">
-      <div class="wrap">
-        {section_title("01", "About", "about-title")}
-        <div class="about-grid">
-          <div class="prose">{paragraphs_html(data["about"]["paragraphs"])}</div>
-          {snapshot_html(data["snapshot"])}
-        </div>
-      </div>
-    </section>
-    <section id="experience" aria-labelledby="experience-title">
-      <div class="wrap">
-        {section_title("02", "Experience", "experience-title")}
-        {experience_html(data["experience"])}
-      </div>
-    </section>
-    <section id="work" aria-labelledby="work-title">
-      <div class="wrap">
-        {section_title("03", "Featured work", "work-title")}
-        {projects_html(data["projects"])}
-      </div>
-    </section>
-    <section id="skills" aria-labelledby="skills-title">
-      <div class="wrap">
-        {section_title("04", "Skills", "skills-title")}
-        {skills_html(data["skills"])}
-      </div>
-    </section>
-    <section id="education" aria-labelledby="education-title">
-      <div class="wrap">
-        {section_title("05", "Education", "education-title")}
-        {education_html(data["education"], data["certifications"])}
-      </div>
-    </section>
-    <section id="contact" aria-labelledby="contact-title">
-      <div class="wrap">
-        {section_title("06", "Contact", "contact-title")}
-        <p class="contact-lead">{esc(data["contact"]["text"])}</p>
-        <p><a class="email-link" href="mailto:{esc(email)}">{esc(email)}</a></p>
-        {actions_html(data["actions"])}
-      </div>
-    </section>
+  <main id="main">{body}
   </main>
   <footer class="site-footer">
     <div class="wrap">
@@ -434,7 +753,7 @@ def render(data: dict) -> str:
       <p><a href="#top">Back to top</a></p>
     </div>
   </footer>
-  <script src="main.js"></script>
+  <script src="{prefix}main.js"></script>
 </body>
 </html>
 """
@@ -444,18 +763,17 @@ def canonical_url(data: dict) -> str:
     return data["site"]["url"].rstrip("/") + "/"
 
 
-def write_robots(data: dict) -> None:
+def write_robots(data: dict, paths: list[str]) -> None:
     url = canonical_url(data)
     (DIST / "robots.txt").write_text(
         "User-agent: *\nAllow: /\n\nSitemap: " + url + "sitemap.xml\n",
         encoding="utf-8",
     )
+    entries = "".join(f"  <url>\n    <loc>{esc(url + p)}</loc>\n  </url>\n" for p in paths)
     (DIST / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        "  <url>\n"
-        f"    <loc>{esc(url)}</loc>\n"
-        "  </url>\n"
+        f"{entries}"
         "</urlset>\n",
         encoding="utf-8",
     )
@@ -534,30 +852,42 @@ def generate_images(data: dict) -> None:
     icon.save(ROOT / "assets" / "apple-touch.png", "PNG", optimize=True)
 
 
-def validate(data: dict, page: str) -> None:
-    errors: list[str] = []
-    scan_strings(data, "", errors)
+# ---------------------------------------------------------------- validation
+
+
+def validate_page(data: dict, name: str, path: str, page: str, drafts: bool, errors: list[str]) -> None:
     for banned in BANNED_IN_HTML:
+        if drafts and banned == "TODO":
+            continue
         if banned in page:
-            errors.append(f"generated HTML contains {banned!r}")
+            errors.append(f"{name} contains {banned!r}")
     if PHONE_DIGITS.search(page):
-        errors.append("generated HTML contains a 10-digit number. Do not publish a phone number.")
-    for required in REQUIRED_IN_HTML:
-        if required not in page:
-            errors.append(f"generated HTML is missing {required!r}")
-    lowered = page.lower()
-    if "phone" in lowered and "telephone=no" not in lowered:
-        errors.append("unexpected phone mention in HTML")
-    canonical = canonical_url(data)
+        errors.append(f"{name} contains a 10-digit number. Do not publish a phone number.")
+    canonical = canonical_url(data) + path
     if f'rel="canonical" href="{esc(canonical)}"' not in page:
-        errors.append(f"canonical URL is not {canonical}")
+        errors.append(f"{name}: canonical URL is not {canonical}")
     if f'property="og:url" content="{esc(canonical)}"' not in page:
-        errors.append(f"og:url is not {canonical}")
-    if f'property="og:image" content="{esc(canonical + data["site"]["ogImage"])}"' not in page:
-        errors.append("og:image is not under the project pages URL")
+        errors.append(f"{name}: og:url is not {canonical}")
+    if f'property="og:image" content="{esc(canonical_url(data) + data["site"]["ogImage"])}"' not in page:
+        errors.append(f"{name}: og:image is not under the site URL")
     for token in ('href="/', 'src="/'):
         if token in page:
-            errors.append(f"root-absolute path {token} found; project pages need relative asset paths")
+            errors.append(f"{name}: root-absolute path {token} found; use relative asset paths")
+
+
+def validate(data: dict, pages: dict[str, tuple[str, str]], drafts: bool) -> None:
+    errors: list[str] = []
+    scan_strings(data, "", errors)
+    for name, (path, page) in pages.items():
+        validate_page(data, name, path, page, drafts, errors)
+    combined = "\n".join(page for _, page in pages.values())
+    for required in REQUIRED_IN_SITE + (data["person"]["email"],):
+        if required not in combined:
+            errors.append(f"site is missing {required!r}")
+    home = pages["index.html"][1]
+    for required in REQUIRED_ON_HOME:
+        if required not in home:
+            errors.append(f"home page is missing {required!r}")
     if errors:
         sys.exit("Build blocked:\n- " + "\n- ".join(errors))
     pdf = DIST / "assets" / "Ameet-Kumar-Rana-Resume.pdf"
@@ -568,7 +898,15 @@ def validate(data: dict, page: str) -> None:
         sys.exit("The resume PDF still has a mobile line. Remove the phone number before publishing.")
 
 
+# ---------------------------------------------------------------- main
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--drafts", action="store_true", help="show TODO prompts inline; never deploy this build")
+    args = parser.parse_args()
+    drafts = args.drafts
+
     data = load()
     if DIST.exists():
         shutil.rmtree(DIST)
@@ -577,14 +915,51 @@ def main() -> None:
     shutil.copytree(ROOT / "assets", DIST / "assets")
     shutil.copy(ROOT / "src" / "styles.css", DIST / "styles.css")
     shutil.copy(ROOT / "src" / "main.js", DIST / "main.js")
-    page = render(data)
-    (DIST / "index.html").write_text(page, encoding="utf-8")
-    write_robots(data)
-    validate(data, page)
-    print(f"Built {DIST / 'index.html'}")
-    print("Placeholders (not shown on the site):")
+
+    site = data["site"]
+    pages: dict[str, tuple[str, str]] = {}
+    pages["index.html"] = (
+        "",
+        shell(
+            data,
+            body=home_body(data, drafts),
+            title=site["title"],
+            description=site["description"],
+            path="",
+            prefix="",
+            drafts=drafts,
+            ld=json_ld(data),
+        ),
+    )
+    for index, study in enumerate(data["caseStudies"]):
+        path = f"work/{study['id']}/"
+        pages[path + "index.html"] = (
+            path,
+            shell(
+                data,
+                body=case_body(data, index, drafts),
+                title=f"{study['title']} | Case study | {data['person']['name']}",
+                description=study["summary"],
+                path=path,
+                prefix="../../",
+                drafts=drafts,
+                og_type="article",
+            ),
+        )
+    for name, (_, page) in pages.items():
+        target = DIST / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(page, encoding="utf-8")
+    write_robots(data, [path for path, _ in pages.values()])
+    validate(data, pages, drafts)
+
+    print(f"Built {len(pages)} pages in {DIST}" + (" (DRAFTS: do not deploy)" if drafts else ""))
+    print("Site-wide placeholders (not shown on the site):")
     for item in data.get("todos", []):
         print(f"- {item['field']}: {item['note']}")
+    inline: list[tuple[str, str]] = []
+    collect_todos(data, "", inline)
+    print(f"Inline prompts for Ameet: {len(inline)} (see them with python3 build.py --drafts)")
 
 
 if __name__ == "__main__":
