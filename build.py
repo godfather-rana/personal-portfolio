@@ -35,7 +35,7 @@ PHONE_DIGITS = re.compile(r"\d{10}")
 REQUIRED_IN_SITE = (
     "Ameet Kumar Rana",
     "On-Demand Meta Hydration Pipeline",
-    "High-volume Microsoft Graph downloader",
+    "High-volume downloader service",
     "Graph API migration",
     "TraceIQ",
     "65%",
@@ -53,7 +53,6 @@ REQUIRED_IN_SITE = (
     "HackerRank",
     "AWS Bedrock",
     "Thanos",
-    "Backupset",
     "Exchange Online",
     "goroutines",
     "KarnaBaan.ai",

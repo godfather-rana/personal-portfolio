@@ -110,7 +110,7 @@
     },
     {
       "value": "6M+",
-      "label": "Microsoft Graph download jobs"
+      "label": "downloader job requests ingested"
     }
   ],
   "about": {
@@ -153,9 +153,8 @@
           "dates": "August 2023 to present",
           "bullets": [
             "Designed and implemented an on-demand metadata hydration pipeline for cloud application backups across 9 regions and 525+ nodes. Metadata preparation moved off the backup critical path, removing wasted work on backups with no changed data and cutting API throttling. An ingestion layer, a Thanos-based control and orchestration plane, and regional workers process millions of backup tasks, saving about $64K per month in cloud infrastructure cost and shortening backup windows.",
-            "Contributed to redesigning the control plane from a monolithic architecture to microservices. With a team of two junior engineers, implemented the Backupset microservice, and worked on a multi-region control plane deployment.",
             "Developed reusable libraries for configuration, feature flags, and service integrations, used by peer engineering teams.",
-            "Designed and built a scalable, multi-instance downloader service from scratch (low-level design on AWS). It ingests 6M+ job requests, fans out billions of calls to Microsoft Graph to fetch customer data, and hands processed data to change generation and first-level dedupe. Owned SLAs and throttling for resilient high-volume API integration.",
+            "Designed and built a scalable, multi-instance downloader service from scratch (low-level design on AWS and Azure). It ingests 6M+ job requests.",
             "Designed high-fidelity change-detection libraries for Druva's next-generation SaaS storage system.",
             "Improved core storage throughput and stability for Exchange Online, Gmail, SharePoint, and OneDrive by optimizing caching, database connections, multi-threading, and locking."
           ]
@@ -164,7 +163,8 @@
           "title": "Software Engineer",
           "dates": "August 2021 to July 2023",
           "bullets": [
-            "Owned and implemented Microsoft Graph API adoption for Exchange Online, migrating 2,000+ customers (about 2 million devices) from Outlook REST and EWS APIs to Graph API. Backup success rate reached 99% and restore success rate reached 95%. Proactively evaluated APIs and third-party libraries to address data-loss risks before customer impact.",
+            "Owned and implemented Microsoft Graph API adoption for Exchange Online, migrating 2,000+ customers (about 2 million devices) from Outlook REST and EWS APIs to Graph API.",
+            "Improved Backup Success Rate to 99% and Restore Success Rate to 95%. Proactively evaluated APIs and third-party libraries to address data-loss risks before customer impact.",
             "Owned the Exchange Online data path end to end as the primary point of contact for escalations, resolved high-priority customer issues, and built features that improved customer retention and POC success. Mentored 2 junior engineers to take over ownership.",
             "Built a framework that automates provisioning of 58+ Dockerized services, with startup validation and inter-service dependency handling. Adopted organization-wide."
           ]
@@ -200,7 +200,9 @@
         "Git",
         "Python",
         "C++",
-        "SQL"
+        "SQL",
+        "Cursor",
+        "Claude"
       ]
     },
     {
@@ -208,7 +210,6 @@
       "items": [
         "gRPC",
         "SQS/SNS",
-        "Thanos (metrics)",
         "MySQL",
         "Azure",
         "AWS Bedrock",
@@ -421,28 +422,28 @@
       ]
     },
     {
-      "id": "graph-downloader",
-      "title": "High-volume Microsoft Graph downloader",
+      "id": "downloader",
+      "title": "High-volume downloader service",
       "context": "Druva, Software Engineer II",
       "metric": "6M+",
       "metricLabel": "job requests ingested",
-      "summary": "A multi-instance downloader on AWS, designed from scratch, that fans out billions of Microsoft Graph calls to fetch customer data while staying inside Graph throttling and the SLAs I owned.",
+      "summary": "A scalable, multi-instance downloader service that I designed and built from scratch, starting with the low-level design. It runs on AWS and Azure and ingests 6M+ job requests.",
       "facts": [
-        "Billions of Graph calls",
+        "6M+ job requests",
         "Multi-instance",
-        "SLA ownership",
-        "AWS"
+        "AWS and Azure",
+        "Built from scratch"
       ],
       "sections": [
         {
           "id": "problem",
           "title": "Problem",
           "paragraphs": [
-            "Backups of Microsoft 365 data need the customer data first. The downloader takes job requests, fetches the data from Microsoft Graph, and hands processed data to change generation and first-level dedupe.",
-            "Background: earlier I owned the move of Exchange Online backups from Outlook REST and EWS to Graph API for 2,000+ customers (about 2 million devices), reaching 99% backup and 95% restore success rates."
+            "The service takes in download job requests at high volume and runs them. I designed it from the low-level design up and built it from scratch as a multi-instance service."
           ],
           "todo": [
-            "Why build a new downloader instead of extending the existing fetch path? What broke or would not scale?"
+            "What does it download, and from where? Name the kind of source if the system itself is internal.",
+            "Why build a new service instead of extending an existing one? What broke or would not scale?"
           ]
         },
         {
@@ -450,21 +451,20 @@
           "title": "Constraints",
           "items": [
             "6M+ job requests to ingest.",
-            "Billions of calls to Microsoft Graph, which throttles callers.",
-            "I owned the SLAs and the throttling behaviour.",
-            "Runs as multiple instances on AWS."
+            "Runs as multiple instances, on both AWS and Azure."
           ],
           "todo": [
-            "Which Graph limits mattered most: per tenant, per app, per mailbox? Name the shape, not internal numbers, if numbers are confidential.",
-            "What was the SLA expressed as (job completion time, freshness, success rate)?"
+            "Throughput or completion-time target, expressed however you can share it.",
+            "Do the sources rate-limit or throttle? Which limits mattered?",
+            "Why both AWS and Azure: customer data location, source proximity, cost?"
           ]
         },
         {
           "id": "architecture",
           "title": "Architecture",
           "diagram": {
-            "title": "Microsoft Graph downloader",
-            "desc": "6M+ job requests enter a multi-instance downloader service on AWS, which fans out billions of calls to Microsoft Graph and hands processed data to change generation and first-level dedupe.",
+            "title": "Downloader service",
+            "desc": "6M+ job requests enter a scalable, multi-instance downloader service running on AWS and Azure, which produces downloaded data.",
             "nodes": [
               {
                 "label": "Job requests",
@@ -473,33 +473,19 @@
               },
               {
                 "label": "Downloader service",
-                "sub": "multi-instance, on AWS"
+                "sub": "multi-instance, on AWS and Azure"
               },
               {
-                "label": "Processed customer data",
+                "label": "Downloaded data",
                 "kind": "data"
-              },
-              {
-                "label": "Change generation and first-level dedupe",
-                "sub": "downstream"
-              }
-            ],
-            "side": [
-              {
-                "at": 1,
-                "label": "Microsoft Graph",
-                "sub": "billions of calls, throttled",
-                "kind": "ext",
-                "edge": "fan-out",
-                "both": true
               }
             ]
           },
-          "caption": "Component view drawn from the resume description.",
+          "caption": "Component view drawn from the resume description. Sources and downstream consumers are not drawn yet.",
           "todo": [
-            "How are jobs distributed across instances: a queue, sharding by tenant, leases?",
-            "Where is progress stored so a restarted instance can resume (checkpoints, delta tokens)?",
-            "Is the hand-off to change generation and dedupe a queue, object storage, or a direct call?"
+            "Add the sources it downloads from and what consumes the output.",
+            "How are jobs distributed across instances: a queue, sharding, leases?",
+            "Where is progress stored so a restarted instance can resume?"
           ]
         },
         {
@@ -507,30 +493,27 @@
           "title": "Key decisions and trade-offs",
           "decisions": [
             {
-              "title": "Design from scratch, with a low-level design up front",
-              "body": "I did the low-level design and built the service as a multi-instance component on AWS."
+              "title": "Start from a low-level design, build from scratch",
+              "body": "I wrote the low-level design first and built the service from it rather than adapting an existing component."
             },
             {
-              "title": "Separate fetching from change generation and dedupe",
-              "body": "The downloader's job ends when it hands processed data to change generation and first-level dedupe."
+              "title": "Scale out with multiple instances",
+              "body": "The service runs as multiple instances on AWS and Azure instead of a single large process."
             }
           ],
           "todo": [
-            "The concurrency model in Go: worker pools per tenant, semaphores, rate limiters? Why that shape?",
-            "What did you trade away? For example per-tenant fairness against total throughput.",
-            "Which libraries or AWS services did you choose, and which did you reject?"
+            "The concurrency model in Go: worker pools, semaphores, rate limiters? Why that shape?",
+            "What did you trade away to get there?",
+            "Which libraries or cloud services did you choose, and which did you reject?"
           ]
         },
         {
           "id": "failures",
-          "title": "Failure modes, throttling and retries",
-          "items": [
-            "I owned throttling for this integration, together with its SLAs."
-          ],
+          "title": "Failure modes and retries",
           "todo": [
-            "How do you react to HTTP 429 and Retry-After: honour it per tenant, global backoff, jitter?",
-            "How do you avoid retry storms when many instances get throttled at once?",
-            "What happens to a job that keeps failing (poison job): max attempts, dead-letter, alert?",
+            "What happens when an instance dies mid-job: leases, retries, idempotency?",
+            "Throttling or errors from the source: backoff, Retry-After, concurrency limits?",
+            "Jobs that keep failing: max attempts, dead-letter, alert?",
             "Partial downloads: how do you resume without refetching or duplicating data?",
             "One incident story: what went wrong in production and what you changed afterwards."
           ]
@@ -542,15 +525,10 @@
             {
               "value": "6M+",
               "label": "job requests ingested"
-            },
-            {
-              "value": "Billions",
-              "label": "of Microsoft Graph calls"
             }
           ],
           "todo": [
-            "SLA attainment or success rate after launch.",
-            "Throughput per instance or overall, if shareable."
+            "Throughput, success rate or completion time after launch, if shareable."
           ]
         }
       ]
@@ -680,10 +658,6 @@
     {
       "title": "One-click cloud setup",
       "text": "Framework that provisions 58+ Dockerized services with startup validation and inter-service dependency handling. Adopted organization-wide."
-    },
-    {
-      "title": "Backupset microservice",
-      "text": "Part of redesigning the control plane from a monolith to microservices, built with two junior engineers, plus a multi-region control plane deployment."
     }
   ],
   "sideProjects": [
@@ -718,7 +692,7 @@
     "empty": "Nothing published yet.",
     "posts": [],
     "todo": [
-      "Each case-study TODO you answer is half a post. Candidates: handling Microsoft Graph throttling at billions of calls; moving work off a backup critical path; what semantic caching does and does not buy in an RCA tool.",
+      "Each case-study TODO you answer is half a post. Candidates: moving work off a backup critical path; what semantic caching does and does not buy in an RCA tool.",
       "Post shape: {\"title\": \"...\", \"date\": \"YYYY-MM-DD\", \"url\": \"https://...\", \"summary\": \"...\"}"
     ]
   }
