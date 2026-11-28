@@ -7,7 +7,7 @@ All public copy lives in [`content.json`](content.json). The layout does not nee
 ## Edit the content
 
 1. Open `content.json`.
-2. Change the text you want. Keep claims limited to what is true. The build rejects an em dash, an en dash, a phone number, and the word TODO in rendered fields.
+2. Change the text you want. Keep claims limited to what is true. The build rejects an em dash, an en dash, a phone number, and the word TODO in rendered fields. Notes for yourself go under a `todo` key, which is never rendered.
 3. Rebuild:
 
 ```bash
@@ -24,30 +24,42 @@ Open `http://127.0.0.1:47321`.
 
 `dist/` is generated. Do not edit it by hand. The next build overwrites it.
 
-### Add a project
+### Pages
 
-Append an object to `projects`:
+- `index.html`: hero, case studies, side projects, writing, experience, skills, about, education, contact.
+- `work/<id>/index.html`: one page per entry in `caseStudies`. Each has Problem, Constraints, Architecture (an inline SVG diagram generated from `diagram`), Key decisions and trade-offs, Failure modes, and Results.
+
+### Add or edit a case study
+
+Each entry in `caseStudies` has a card (`title`, `context`, `metric`, `metricLabel`, `summary`, `facts`) and `sections`. A section can hold any of:
 
 ```json
 {
-  "id": "short-id",
-  "title": "Project title",
-  "context": "Where and when",
-  "metric": "12",
-  "metricLabel": "what the number means",
-  "summary": "Two or three sentences of what shipped and why it mattered.",
-  "facts": ["Fact one", "Fact two"],
-  "links": []
+  "id": "failures",
+  "title": "Failure modes, throttling and retries",
+  "paragraphs": ["..."],
+  "items": ["..."],
+  "decisions": [{"title": "...", "body": "..."}],
+  "stats": [{"value": "6M+", "label": "job requests"}],
+  "diagram": {"title": "...", "desc": "...", "nodes": [{"label": "...", "sub": "...", "kind": "svc|ext|data"}], "side": [{"at": 1, "label": "...", "edge": "calls", "both": true}]},
+  "caption": "...",
+  "todo": ["Question for Ameet"]
 }
 ```
 
-A link is shown only when you add one:
+A section with nothing but `todo` is left off the live page. `todo` is never rendered in a normal build.
 
-```json
-"links": [{ "label": "Write-up", "url": "https://example.com/post" }]
+### Drafts build: see the TODO prompts in place
+
+```bash
+python3 build.py --drafts
 ```
 
-The URL has to start with `http://` or `https://`.
+This shows every `todo` as a yellow callout and marks pages `noindex`. Never deploy it. Run `python3 build.py` again before you push.
+
+### Side projects and writing
+
+`sideProjects` renders as cards. An empty `links` list shows `status` instead (for example, a private repository). `writing.posts` takes `{"title", "date", "url", "summary"}`; with no posts the section shows `writing.empty`.
 
 ### Add a photo
 
@@ -85,7 +97,7 @@ The repository is [godfather-rana/personal-portfolio](https://github.com/godfath
 
 | File | Role |
 | --- | --- |
-| `content.json` | All copy, links, projects, skills, and placeholders |
+| `content.json` | All copy, links, case studies, side projects, writing, skills, and placeholders |
 | `build.py` | Writes `dist/` and checks the page for banned text |
 | `src/styles.css` | Layout, light theme, dark theme |
 | `src/main.js` | Theme toggle and mobile menu |
@@ -98,5 +110,8 @@ Fraunces and IBM Plex Sans are included under the SIL Open Font License. The lic
 These are missing on purpose. They are listed in `content.json` under `todos` and are not shown to visitors.
 
 - **Photo.** No portrait was on the resume. Set `person.photo` when you have one.
-- **Project links.** The resume does not include repository or write-up URLs for the Druva or Momentum work. Add `projects[].links` when a URL exists.
+- **Case-study depth.** Every case study has `todo` prompts (constraints, failure modes, retries, trade-offs). Run `python3 build.py --drafts` to see them.
+- **$64K.** The site says per month; the master resume does not give a period. Confirm before changing either.
+- **KarnaBaan.ai link.** The repository is private. Add `sideProjects[0].links` when it is public.
+- **Writing.** No posts yet.
 - **Phone number.** The mobile number is on the resume and is left out of the site and out of the downloadable PDF. Do not add it.

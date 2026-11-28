@@ -3,5 +3,6 @@
   "outputDirectory": "dist",
   "installCommand": "",
   "framework": null,
-  "cleanUrls": true
+  "cleanUrls": true,
+  "trailingSlash": true
 }

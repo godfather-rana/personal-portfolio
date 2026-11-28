@@ -1,5 +1,5 @@
 {
-  "_note": "Single source of copy for the site. Edit this file, then run python3 build.py. Keys under todos are not rendered. Do not add a phone number.",
+  "_note": "Single source of copy for the site. Edit this file, then run python3 build.py. Keys named todo or todos are never rendered on the live site; python3 build.py --drafts shows them inline for local review. Do not add a phone number.",
   "site": {
     "title": "Ameet Kumar Rana | Go Backend Engineer",
     "description": "Ameet Kumar Rana is a Go backend and distributed systems engineer at Druva, Pune. Open to backend and applied AI roles.",
@@ -21,28 +21,24 @@
     "positioning": "Go backend and distributed systems engineer",
     "status": "Open to backend and applied AI roles",
     "eyebrow": "Software Engineer II at Druva, Pune",
-    "summary": "5+ years building production integrations: multi-region workers, throttling-aware third-party APIs, and metrics-driven troubleshooting.",
+    "summary": "I build fault-tolerant Go services that move customer data through throttled cloud APIs across many regions, and LLM tools that help debug them.",
     "email": "mail2ameetrana@gmail.com",
     "github": "https://github.com/godfather-rana",
     "githubHandle": "godfather-rana",
     "linkedin": "https://www.linkedin.com/in/ameet-kumar-rana-294b77161/",
     "resumePath": "assets/Ameet-Kumar-Rana-Resume.pdf",
     "photo": "assets/portrait.png",
-    "photoAlt": "Portrait of Ameet Kumar Rana"
+    "photoAlt": "Portrait of Ameet Kumar Rana",
+    "leetcode": "https://leetcode.com/u/godfather_rana/",
+    "hackerrank": "https://www.hackerrank.com/profile/Godfather_Rana"
   },
   "actions": [
     {
-      "label": "Download resume",
+      "label": "Resume (PDF)",
       "ariaLabel": "Download resume PDF",
       "href": "assets/Ameet-Kumar-Rana-Resume.pdf",
       "kind": "primary",
       "download": "Ameet-Kumar-Rana-Resume.pdf"
-    },
-    {
-      "label": "Email",
-      "ariaLabel": "Email mail2ameetrana@gmail.com",
-      "href": "mailto:mail2ameetrana@gmail.com",
-      "kind": "ghost"
     },
     {
       "label": "GitHub",
@@ -57,21 +53,65 @@
       "href": "https://www.linkedin.com/in/ameet-kumar-rana-294b77161/",
       "kind": "ghost",
       "rel": "me"
+    },
+    {
+      "label": "LeetCode",
+      "ariaLabel": "LeetCode profile, godfather_rana",
+      "href": "https://leetcode.com/u/godfather_rana/",
+      "kind": "ghost",
+      "rel": "me"
+    },
+    {
+      "label": "HackerRank",
+      "ariaLabel": "HackerRank profile, Godfather_Rana",
+      "href": "https://www.hackerrank.com/profile/Godfather_Rana",
+      "kind": "ghost",
+      "rel": "me"
     }
   ],
   "nav": [
-    {"href": "#about", "label": "About"},
-    {"href": "#experience", "label": "Experience"},
-    {"href": "#work", "label": "Work"},
-    {"href": "#skills", "label": "Skills"},
-    {"href": "#education", "label": "Education"},
-    {"href": "#contact", "label": "Contact"}
+    {
+      "href": "#work",
+      "label": "Case studies"
+    },
+    {
+      "href": "#projects",
+      "label": "Projects"
+    },
+    {
+      "href": "#writing",
+      "label": "Writing"
+    },
+    {
+      "href": "#experience",
+      "label": "Experience"
+    },
+    {
+      "href": "#about",
+      "label": "About"
+    },
+    {
+      "href": "#contact",
+      "label": "Contact"
+    }
   ],
   "highlights": [
-    {"value": "$64K", "label": "cloud infrastructure saved per month"},
-    {"value": "9", "label": "regions, 525+ nodes"},
-    {"value": "2,000+", "label": "customers moved to Graph API"},
-    {"value": "6M+", "label": "Microsoft Graph download jobs"}
+    {
+      "value": "$64K",
+      "label": "cloud infrastructure saved per month"
+    },
+    {
+      "value": "9",
+      "label": "regions, 525+ nodes"
+    },
+    {
+      "value": "2,000+",
+      "label": "customers moved to Graph API"
+    },
+    {
+      "value": "6M+",
+      "label": "Microsoft Graph download jobs"
+    }
   ],
   "about": {
     "paragraphs": [
@@ -81,11 +121,26 @@
     ]
   },
   "snapshot": [
-    {"label": "Role", "value": "Software Engineer II"},
-    {"label": "Employer", "value": "Druva, Pune"},
-    {"label": "Since", "value": "August 2021"},
-    {"label": "Also", "value": "Momentum Robotics, part-time"},
-    {"label": "Degree", "value": "B.E. Computer Science, CGPA 8.35"}
+    {
+      "label": "Role",
+      "value": "Software Engineer II"
+    },
+    {
+      "label": "Employer",
+      "value": "Druva, Pune"
+    },
+    {
+      "label": "Since",
+      "value": "August 2021"
+    },
+    {
+      "label": "Also",
+      "value": "Momentum Robotics, part-time"
+    },
+    {
+      "label": "Degree",
+      "value": "B.E. Computer Science, CGPA 8.35"
+    }
   ],
   "experience": [
     {
@@ -129,58 +184,6 @@
           ]
         }
       ]
-    }
-  ],
-  "projects": [
-    {
-      "id": "hydration",
-      "title": "On-Demand Meta Hydration Pipeline",
-      "context": "Druva, Software Engineer II",
-      "metric": "$64K",
-      "metricLabel": "cloud infrastructure saved per month",
-      "summary": "On-demand metadata hydration for cloud application backups. Preparation moved off the backup critical path, so unchanged backups skip wasted work and extra API throttling. Ingestion, a Thanos control plane, and regional workers process millions of tasks and shorten backup windows.",
-      "facts": ["9 regions", "525+ nodes", "Millions of backup tasks", "Thanos control plane"],
-      "links": []
-    },
-    {
-      "id": "graph-downloader",
-      "title": "High-volume Microsoft Graph downloader",
-      "context": "Druva, Software Engineer II",
-      "metric": "6M+",
-      "metricLabel": "job requests ingested",
-      "summary": "Multi-instance downloader designed from scratch on AWS. It fans out billions of Microsoft Graph calls, then hands processed customer data to change generation and first-level dedupe. Owned the SLAs and the throttling that keep the integration resilient.",
-      "facts": ["Billions of Graph calls", "Multi-instance", "SLA ownership", "AWS"],
-      "links": []
-    },
-    {
-      "id": "graph-migration",
-      "title": "Graph API migration",
-      "context": "Druva, Software Engineer",
-      "metric": "2,000+",
-      "metricLabel": "customers migrated to Graph API",
-      "summary": "Owned Microsoft Graph adoption for Exchange Online, moving customers off Outlook REST and EWS. About 2 million devices. Backup success rate reached 99% and restore success rate reached 95%.",
-      "facts": ["About 2 million devices", "99% backup success", "95% restore success", "Exchange Online"],
-      "links": []
-    },
-    {
-      "id": "traceiq",
-      "title": "TraceIQ",
-      "context": "Druva, Software Engineer II",
-      "metric": "65%",
-      "metricLabel": "mean debug time cut",
-      "summary": "Built an LLM-powered code analysis service (AWS Bedrock, MCP, RAG, semantic caching) for automated RCA, cutting mean debug time by 65%.",
-      "facts": ["AI debuggability", "AWS Bedrock", "MCP", "RAG", "Semantic caching", "Automated RCA"],
-      "links": []
-    },
-    {
-      "id": "one-click-cloud-setup",
-      "title": "One-click cloud setup",
-      "context": "Druva, Software Engineer",
-      "metric": "58+",
-      "metricLabel": "Dockerized services provisioned",
-      "summary": "A framework for one-click provisioning, with startup validation and inter-service dependency handling. Adopted organization-wide.",
-      "facts": ["Startup validation", "Dependency handling", "Org-wide adoption"],
-      "links": []
     }
   ],
   "skills": [
@@ -234,16 +237,494 @@
   "footer": "Ameet Kumar Rana, Pune, India",
   "todos": [
     {
-      "field": "person.photo",
-      "note": "TODO: No photo is on the resume. Set person.photo to a path under assets/ (for example assets/portrait.png). person.photoAlt is already set. Until then the header shows initials, not a photograph."
+      "field": "caseStudies[0] results, highlights[0]",
+      "note": "TODO: The site says $64K per month for hydration savings. The master resume says $64K with no period. Confirm which is right before changing either."
     },
     {
-      "field": "projects[].links",
-      "note": "TODO: The resume has no repository or write-up URLs for the Druva or Momentum work. Add {\"label\": \"...\", \"url\": \"https://...\"} on a project when a real link exists. Empty link lists are not shown."
+      "field": "caseStudies[].sections[].todo",
+      "note": "TODO: Each case study has inline prompts. Run python3 build.py --drafts to see them in place. Answer only what you can share publicly."
+    },
+    {
+      "field": "sideProjects[0].links",
+      "note": "TODO: KarnaBaan.ai is private. Add the repository link when it is public."
+    },
+    {
+      "field": "writing.posts",
+      "note": "TODO: No posts yet. The section shows an empty state until you add one."
     },
     {
       "field": "phone",
       "note": "TODO: none. The mobile number on the resume is intentionally unpublished, including in assets/Ameet-Kumar-Rana-Resume.pdf. Do not add it to this file."
     }
-  ]
+  ],
+  "contactActions": [
+    {
+      "label": "Email",
+      "ariaLabel": "Email mail2ameetrana@gmail.com",
+      "href": "mailto:mail2ameetrana@gmail.com",
+      "kind": "primary"
+    },
+    {
+      "label": "Resume (PDF)",
+      "ariaLabel": "Download resume PDF",
+      "href": "assets/Ameet-Kumar-Rana-Resume.pdf",
+      "kind": "ghost",
+      "download": "Ameet-Kumar-Rana-Resume.pdf"
+    },
+    {
+      "label": "LinkedIn",
+      "ariaLabel": "LinkedIn profile",
+      "href": "https://www.linkedin.com/in/ameet-kumar-rana-294b77161/",
+      "kind": "ghost",
+      "rel": "me"
+    }
+  ],
+  "caseStudies": [
+    {
+      "id": "hydration",
+      "title": "On-Demand Meta Hydration Pipeline",
+      "context": "Druva, Software Engineer II",
+      "metric": "$64K",
+      "metricLabel": "cloud infrastructure saved per month",
+      "summary": "Metadata preparation for cloud application backups sat on the backup critical path, so backups with no changed data still paid for it. I moved it to an on-demand pipeline across 9 regions.",
+      "facts": [
+        "9 regions",
+        "525+ nodes",
+        "Millions of backup tasks",
+        "Thanos control plane"
+      ],
+      "sections": [
+        {
+          "id": "problem",
+          "title": "Problem",
+          "paragraphs": [
+            "Cloud application backups prepared their metadata on the backup critical path. Every backup did that work, including backups where no data had changed. The wasted work cost infrastructure, added calls that ran into API throttling, and made backup windows longer."
+          ],
+          "todo": [
+            "One or two sentences on how you found this. Was it a cost review (COGS), a throttling incident, or a backup-window complaint?",
+            "Roughly what share of backups had no changed data? A ratio or a range is enough, if you are allowed to share it."
+          ]
+        },
+        {
+          "id": "constraints",
+          "title": "Constraints",
+          "items": [
+            "9 regions and 525+ nodes, with work executed in each region.",
+            "Millions of backup tasks flowing through the pipeline.",
+            "Third-party APIs throttle callers, and the wasted work added to that throttling."
+          ],
+          "todo": [
+            "Any latency or freshness requirement for hydrated metadata (how stale can it be when a backup needs it)?",
+            "Rollout constraints: feature flag, per-region rollout, ability to fall back to the old path?"
+          ]
+        },
+        {
+          "id": "architecture",
+          "title": "Architecture",
+          "diagram": {
+            "title": "On-demand meta hydration pipeline",
+            "desc": "Backup tasks enter an ingestion layer, a Thanos-based control and orchestration plane schedules them, and regional execution workers in 9 regions across 525+ nodes hydrate metadata only when a backup needs it.",
+            "nodes": [
+              {
+                "label": "Backup tasks",
+                "sub": "millions, from cloud app backups",
+                "kind": "ext"
+              },
+              {
+                "label": "Ingestion layer",
+                "sub": "takes tasks off the backup critical path"
+              },
+              {
+                "label": "Control and orchestration plane",
+                "sub": "Thanos-based"
+              },
+              {
+                "label": "Regional execution workers",
+                "sub": "9 regions, 525+ nodes"
+              },
+              {
+                "label": "Hydrated metadata",
+                "sub": "ready when a backup needs it",
+                "kind": "data"
+              }
+            ],
+            "side": [
+              {
+                "at": 3,
+                "label": "Third-party cloud APIs",
+                "sub": "throttled",
+                "kind": "ext",
+                "edge": "calls"
+              }
+            ]
+          },
+          "caption": "Component view drawn from the resume description: ingestion layer, Thanos-based control and orchestration plane, regional execution workers.",
+          "todo": [
+            "Confirm the arrows. Does the control plane push work to regional workers, or do workers pull?",
+            "What does Thanos do here exactly? Is the control plane driven by Thanos metrics (for example scheduling from lag or load), or is it a component that sits next to Thanos? Interviewers will ask.",
+            "What triggers hydration on demand: the backup scheduler, a change signal, or a first read?"
+          ]
+        },
+        {
+          "id": "decisions",
+          "title": "Key decisions and trade-offs",
+          "decisions": [
+            {
+              "title": "Hydrate on demand instead of on every backup",
+              "body": "Metadata preparation left the backup critical path. Backups with no changed data stopped doing work they did not need."
+            },
+            {
+              "title": "Separate the control plane from regional execution",
+              "body": "A Thanos-based control and orchestration plane decides what runs; regional execution workers do the work in each of the 9 regions."
+            }
+          ],
+          "todo": [
+            "What did on-demand cost you? For example first-access latency, a more complex state machine, or a new failure mode when hydration is late.",
+            "Which alternatives did you reject (eager hydration with caching, a per-region cron, something else) and why?",
+            "Anything you would do differently now?"
+          ]
+        },
+        {
+          "id": "failures",
+          "title": "Failure modes, throttling and retries",
+          "items": [
+            "Throttling was reduced at the source: backups with no changed data no longer make the metadata calls."
+          ],
+          "todo": [
+            "What happens when a regional worker dies mid-task? Is the task leased, retried, and idempotent?",
+            "How are throttling responses (HTTP 429, Retry-After) handled by the workers: backoff, per-tenant concurrency limits, queue pauses?",
+            "How is a backup protected if hydration is late or fails: fallback to the old path, wait, or fail the job?",
+            "What did you alert on? Thanos metrics would be a natural fit; name one or two signals."
+          ]
+        },
+        {
+          "id": "results",
+          "title": "Results",
+          "stats": [
+            {
+              "value": "$64K",
+              "label": "cloud infrastructure saved per month"
+            },
+            {
+              "value": "9",
+              "label": "regions"
+            },
+            {
+              "value": "525+",
+              "label": "nodes"
+            }
+          ],
+          "items": [
+            "Shorter backup windows.",
+            "Less API throttling."
+          ],
+          "todo": [
+            "Confirm whether $64K is per month or a total. The site says per month; the master resume says only $64K.",
+            "How much shorter did backup windows get? A percentage is enough."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "graph-downloader",
+      "title": "High-volume Microsoft Graph downloader",
+      "context": "Druva, Software Engineer II",
+      "metric": "6M+",
+      "metricLabel": "job requests ingested",
+      "summary": "A multi-instance downloader on AWS, designed from scratch, that fans out billions of Microsoft Graph calls to fetch customer data while staying inside Graph throttling and the SLAs I owned.",
+      "facts": [
+        "Billions of Graph calls",
+        "Multi-instance",
+        "SLA ownership",
+        "AWS"
+      ],
+      "sections": [
+        {
+          "id": "problem",
+          "title": "Problem",
+          "paragraphs": [
+            "Backups of Microsoft 365 data need the customer data first. The downloader takes job requests, fetches the data from Microsoft Graph, and hands processed data to change generation and first-level dedupe.",
+            "Background: earlier I owned the move of Exchange Online backups from Outlook REST and EWS to Graph API for 2,000+ customers (about 2 million devices), reaching 99% backup and 95% restore success rates."
+          ],
+          "todo": [
+            "Why build a new downloader instead of extending the existing fetch path? What broke or would not scale?"
+          ]
+        },
+        {
+          "id": "constraints",
+          "title": "Constraints",
+          "items": [
+            "6M+ job requests to ingest.",
+            "Billions of calls to Microsoft Graph, which throttles callers.",
+            "I owned the SLAs and the throttling behaviour.",
+            "Runs as multiple instances on AWS."
+          ],
+          "todo": [
+            "Which Graph limits mattered most: per tenant, per app, per mailbox? Name the shape, not internal numbers, if numbers are confidential.",
+            "What was the SLA expressed as (job completion time, freshness, success rate)?"
+          ]
+        },
+        {
+          "id": "architecture",
+          "title": "Architecture",
+          "diagram": {
+            "title": "Microsoft Graph downloader",
+            "desc": "6M+ job requests enter a multi-instance downloader service on AWS, which fans out billions of calls to Microsoft Graph and hands processed data to change generation and first-level dedupe.",
+            "nodes": [
+              {
+                "label": "Job requests",
+                "sub": "6M+",
+                "kind": "ext"
+              },
+              {
+                "label": "Downloader service",
+                "sub": "multi-instance, on AWS"
+              },
+              {
+                "label": "Processed customer data",
+                "kind": "data"
+              },
+              {
+                "label": "Change generation and first-level dedupe",
+                "sub": "downstream"
+              }
+            ],
+            "side": [
+              {
+                "at": 1,
+                "label": "Microsoft Graph",
+                "sub": "billions of calls, throttled",
+                "kind": "ext",
+                "edge": "fan-out",
+                "both": true
+              }
+            ]
+          },
+          "caption": "Component view drawn from the resume description.",
+          "todo": [
+            "How are jobs distributed across instances: a queue, sharding by tenant, leases?",
+            "Where is progress stored so a restarted instance can resume (checkpoints, delta tokens)?",
+            "Is the hand-off to change generation and dedupe a queue, object storage, or a direct call?"
+          ]
+        },
+        {
+          "id": "decisions",
+          "title": "Key decisions and trade-offs",
+          "decisions": [
+            {
+              "title": "Design from scratch, with a low-level design up front",
+              "body": "I did the low-level design and built the service as a multi-instance component on AWS."
+            },
+            {
+              "title": "Separate fetching from change generation and dedupe",
+              "body": "The downloader's job ends when it hands processed data to change generation and first-level dedupe."
+            }
+          ],
+          "todo": [
+            "The concurrency model in Go: worker pools per tenant, semaphores, rate limiters? Why that shape?",
+            "What did you trade away? For example per-tenant fairness against total throughput.",
+            "Which libraries or AWS services did you choose, and which did you reject?"
+          ]
+        },
+        {
+          "id": "failures",
+          "title": "Failure modes, throttling and retries",
+          "items": [
+            "I owned throttling for this integration, together with its SLAs."
+          ],
+          "todo": [
+            "How do you react to HTTP 429 and Retry-After: honour it per tenant, global backoff, jitter?",
+            "How do you avoid retry storms when many instances get throttled at once?",
+            "What happens to a job that keeps failing (poison job): max attempts, dead-letter, alert?",
+            "Partial downloads: how do you resume without refetching or duplicating data?",
+            "One incident story: what went wrong in production and what you changed afterwards."
+          ]
+        },
+        {
+          "id": "results",
+          "title": "Results",
+          "stats": [
+            {
+              "value": "6M+",
+              "label": "job requests ingested"
+            },
+            {
+              "value": "Billions",
+              "label": "of Microsoft Graph calls"
+            }
+          ],
+          "todo": [
+            "SLA attainment or success rate after launch.",
+            "Throughput per instance or overall, if shareable."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "traceiq",
+      "title": "TraceIQ",
+      "context": "Druva, Software Engineer II",
+      "metric": "65%",
+      "metricLabel": "mean debug time cut",
+      "summary": "An LLM-powered code analysis service for automated root cause analysis, built on AWS Bedrock with MCP, RAG and semantic caching. It cut mean debug time by 65%.",
+      "facts": [
+        "AWS Bedrock",
+        "MCP",
+        "RAG",
+        "Semantic caching",
+        "Automated RCA"
+      ],
+      "sections": [
+        {
+          "id": "problem",
+          "title": "Problem",
+          "paragraphs": [
+            "Finding the root cause of a bug took engineers a long time. TraceIQ automates root cause analysis (RCA) by analysing code with an LLM."
+          ],
+          "todo": [
+            "Who used it: on-call engineers, support, developers? What did they give it (a stack trace, a log, a ticket)?",
+            "What did debugging look like before TraceIQ?"
+          ]
+        },
+        {
+          "id": "constraints",
+          "title": "Constraints",
+          "todo": [
+            "Codebase size and number of repositories indexed, roughly.",
+            "Data constraints: did code and logs have to stay inside your AWS account (one reason to pick Bedrock)?",
+            "Latency and cost budget per query."
+          ]
+        },
+        {
+          "id": "architecture",
+          "title": "Architecture",
+          "diagram": {
+            "title": "TraceIQ components",
+            "desc": "A debugging request goes to the TraceIQ code analysis service, which uses AWS Bedrock, MCP, RAG and semantic caching to produce an automated root cause analysis.",
+            "nodes": [
+              {
+                "label": "Debugging request",
+                "kind": "ext"
+              },
+              {
+                "label": "TraceIQ",
+                "sub": "LLM-powered code analysis service"
+              },
+              {
+                "label": "Automated RCA",
+                "kind": "data"
+              }
+            ],
+            "side": [
+              {
+                "at": 1,
+                "label": "Building blocks",
+                "sub": "AWS Bedrock, MCP, RAG, semantic cache",
+                "kind": "ext",
+                "both": true
+              }
+            ]
+          },
+          "caption": "Components named on the resume. The request flow between them is not drawn yet.",
+          "todo": [
+            "Draw the real request flow: where the semantic cache sits, what RAG retrieves (code chunks, docs, past RCAs), which tools MCP exposes (logs, metrics, repo search?).",
+            "Which Bedrock model(s), and why?"
+          ]
+        },
+        {
+          "id": "decisions",
+          "title": "Key decisions and trade-offs",
+          "decisions": [
+            {
+              "title": "RAG over the code",
+              "body": "Retrieval supplies the relevant code as context for each question."
+            },
+            {
+              "title": "Semantic caching",
+              "body": "Similar questions can reuse earlier analysis instead of paying for a new model call."
+            }
+          ],
+          "todo": [
+            "Check the two decisions above say what you actually intended; edit or remove them if not.",
+            "Why MCP rather than hand-written tool calls?",
+            "How did you choose the semantic-cache similarity threshold, and what does a wrong cache hit cost?"
+          ]
+        },
+        {
+          "id": "failures",
+          "title": "Failure modes and guardrails",
+          "todo": [
+            "Wrong or invented root causes: how are answers grounded (citations to files, lines, log lines)?",
+            "Stale index after code changes: how is it refreshed?",
+            "Bedrock throttling or timeouts: retries, fallback model, or degrade to plain search?",
+            "How did you evaluate quality before and after changes?"
+          ]
+        },
+        {
+          "id": "results",
+          "title": "Results",
+          "stats": [
+            {
+              "value": "65%",
+              "label": "cut in mean debug time"
+            }
+          ],
+          "todo": [
+            "How was the 65% measured (sample size, before/after window)?",
+            "Adoption: how many engineers or teams used it?"
+          ]
+        }
+      ]
+    }
+  ],
+  "alsoShipped": [
+    {
+      "title": "Graph API migration",
+      "text": "Moved 2,000+ Exchange Online customers (about 2 million devices) from Outlook REST and EWS to Graph API. Backup success rate reached 99% and restore success rate 95%."
+    },
+    {
+      "title": "One-click cloud setup",
+      "text": "Framework that provisions 58+ Dockerized services with startup validation and inter-service dependency handling. Adopted organization-wide."
+    },
+    {
+      "title": "Backupset microservice",
+      "text": "Part of redesigning the control plane from a monolith to microservices, built with two junior engineers, plus a multi-region control plane deployment."
+    }
+  ],
+  "sideProjects": [
+    {
+      "id": "karnabaan",
+      "title": "KarnaBaan.ai",
+      "tagline": "Human-in-the-loop job application agent",
+      "summary": "Finds relevant roles, scores each against a real profile with a fixed rubric, tailors a one-page LaTeX resume, and fills the application form in my own browser. It stops before every Submit until I approve.",
+      "points": [
+        "Claude API structured outputs for scoring and tailoring, so model answers come back as JSON that matches a schema.",
+        "Tailoring only reorders bullets from the master LaTeX resume. A validator rejects any new number or term, and output is held to one page.",
+        "Human approval gate: nothing is submitted without an explicit yes. Unknown answers stop the run and ask.",
+        "Python CLI with a SQLite tracker and a local dashboard."
+      ],
+      "stack": [
+        "Python",
+        "Claude API",
+        "Structured outputs",
+        "LaTeX",
+        "SQLite"
+      ],
+      "status": "Repository is private for now.",
+      "links": [],
+      "todo": [
+        "Add the repository or write-up link to links when KarnaBaan.ai is public.",
+        "Check the points above match the current code (they come from the README)."
+      ]
+    }
+  ],
+  "writing": {
+    "intro": "Notes on backend systems, throttled APIs and LLM tooling.",
+    "empty": "Nothing published yet.",
+    "posts": [],
+    "todo": [
+      "Each case-study TODO you answer is half a post. Candidates: handling Microsoft Graph throttling at billions of calls; moving work off a backup critical path; what semantic caching does and does not buy in an RCA tool.",
+      "Post shape: {\"title\": \"...\", \"date\": \"YYYY-MM-DD\", \"url\": \"https://...\", \"summary\": \"...\"}"
+    ]
+  }
 }
