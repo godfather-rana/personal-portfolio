@@ -111,7 +111,6 @@ These are missing on purpose. They are listed in `content.json` under `todos` an
 
 - **Photo.** No portrait was on the resume. Set `person.photo` when you have one.
 - **Case-study depth.** Every case study has `todo` prompts (constraints, failure modes, retries, trade-offs). Run `python3 build.py --drafts` to see them.
-- **$64K.** The site says per month; the master resume does not give a period. Confirm before changing either.
 - **KarnaBaan.ai link.** The repository is private. Add `sideProjects[0].links` when it is public.
 - **Writing.** No posts yet.
 - **Phone number.** The mobile number is on the resume and is left out of the site and out of the downloadable PDF. Do not add it.

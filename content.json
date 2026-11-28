@@ -237,10 +237,6 @@
   "footer": "Ameet Kumar Rana, Pune, India",
   "todos": [
     {
-      "field": "caseStudies[0] results, highlights[0]",
-      "note": "TODO: The site says $64K per month for hydration savings. The master resume says $64K with no period. Confirm which is right before changing either."
-    },
-    {
       "field": "caseStudies[].sections[].todo",
       "note": "TODO: Each case study has inline prompts. Run python3 build.py --drafts to see them in place. Answer only what you can share publicly."
     },
@@ -419,7 +415,6 @@
             "Less API throttling."
           ],
           "todo": [
-            "Confirm whether $64K is per month or a total. The site says per month; the master resume says only $64K.",
             "How much shorter did backup windows get? A percentage is enough."
           ]
         }
