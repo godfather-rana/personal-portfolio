@@ -70,22 +70,6 @@
   --shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #12110f;
-    --surface: #1c1a17;
-    --ink: #f4f0e7;
-    --muted: #c1b9ad;
-    --line: #34302a;
-    --accent: #9fe0d2;
-    --metric: #9fe0d2;
-    --glow: rgba(159, 224, 210, 0.07);
-    --header: rgba(18, 17, 15, 0.9);
-    --shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
-  }
-}
-
 *,
 *::before,
 *::after {
@@ -218,8 +202,10 @@ a:hover {
 }
 
 .mark {
-  width: 2.15rem;
+  flex: none;
+  min-width: 2.15rem;
   height: 2.15rem;
+  padding: 0 0.5rem;
   display: grid;
   place-items: center;
   border-radius: 8px;
@@ -902,6 +888,19 @@ section {
   .snapshot div {
     grid-template-columns: 1fr;
     gap: 0.15rem;
+  }
+}
+
+/* On the narrowest phones the badge stands in for the name, which stays
+   available to screen readers. */
+@media (max-width: 374px) {
+  .brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

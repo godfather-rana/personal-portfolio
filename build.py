@@ -773,7 +773,7 @@ def shell(
     )
     ld_html = f'<script type="application/ld+json">{ld}</script>' if ld else ""
     return f"""<!DOCTYPE html>
-<html lang="{esc(site["language"])}">
+<html lang="{esc(site["language"])}" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -782,8 +782,8 @@ def shell(
   <meta name="author" content="{esc(person["name"])}">
   <meta name="robots" content="{robots}">
   <meta name="format-detection" content="telephone=no">
-  <meta name="theme-color" content="{esc(site["themeColorLight"])}" data-light="{esc(site["themeColorLight"])}" data-dark="{esc(site["themeColorDark"])}">
-  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="{esc(site["themeColorDark"])}" data-light="{esc(site["themeColorLight"])}" data-dark="{esc(site["themeColorDark"])}">
+  <meta name="color-scheme" content="dark light">
   <title>{esc(title)}</title>
   <link rel="canonical" href="{esc(url)}">
   <link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">
@@ -808,13 +808,12 @@ def shell(
   <script>
     (function () {{
       try {{
-        var stored = localStorage.getItem("theme");
-        var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        var theme = localStorage.getItem("theme-choice") === "light" ? "light" : "dark";
         document.documentElement.setAttribute("data-theme", theme);
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute("content", theme === "dark" ? meta.getAttribute("data-dark") : meta.getAttribute("data-light"));
       }} catch (err) {{
-        document.documentElement.setAttribute("data-theme", "light");
+        document.documentElement.setAttribute("data-theme", "dark");
       }}
     }})();
   </script>
@@ -944,7 +943,7 @@ def generate_images(data: dict) -> None:
     icon = Image.new("RGB", (180, 180), "#1c1915")
     idraw = ImageDraw.Draw(icon)
     idraw.rounded_rectangle((0, 0, 179, 179), radius=36, fill="#1c1915")
-    mark = font(serif_bold, 72)
+    mark = font(serif_bold, 58)
     box = idraw.textbbox((0, 0), person["initials"], font=mark)
     tw, th = box[2] - box[0], box[3] - box[1]
     idraw.text(((180 - tw) / 2, (180 - th) / 2 - 8), person["initials"], font=mark, fill="#f4f1ea")
