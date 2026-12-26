@@ -622,6 +622,24 @@ def nav_html(items: list[dict], prefix: str) -> str:
     return f'<nav id="site-nav" class="nav" data-nav aria-label="Sections">{links}</nav>'
 
 
+def snow_button_html(snow: dict | None) -> str:
+    """Hidden until snow.js finds that today is inside the season."""
+    if not snow:
+        return ""
+    for key in ("from", "to"):
+        if not re.fullmatch(r"\d{2}-\d{2}", snow[key]):
+            sys.exit(f"site.snow.{key} must be MM-DD.")
+    return (
+        '<button class="icon-btn snow-toggle" type="button" data-snow-toggle hidden '
+        f'data-from="{esc(snow["from"])}" data-to="{esc(snow["to"])}" '
+        'aria-label="Snow effect" aria-pressed="false">'
+        '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" '
+        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25L3.8 16.75M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>'
+        "</svg></button>"
+    )
+
+
 def json_ld(data: dict) -> str:
     person = data["person"]
     skills = [item for group in data["skills"] for item in group["items"]]
@@ -734,6 +752,7 @@ def shell(
       </a>
       <div class="header-tools">
         {nav_html(data["nav"], prefix)}
+        {snow_button_html(site.get("snow"))}
         <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch theme" aria-pressed="false">
           <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"/></svg>
           <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -754,6 +773,7 @@ def shell(
     </div>
   </footer>
   <script src="{prefix}main.js"></script>
+  {f'<script src="{prefix}snow.js" defer></script>' if site.get("snow") else ""}
 </body>
 </html>
 """
@@ -915,6 +935,7 @@ def main() -> None:
     shutil.copytree(ROOT / "assets", DIST / "assets")
     shutil.copy(ROOT / "src" / "styles.css", DIST / "styles.css")
     shutil.copy(ROOT / "src" / "main.js", DIST / "main.js")
+    shutil.copy(ROOT / "src" / "snow.js", DIST / "snow.js")
 
     site = data["site"]
     pages: dict[str, tuple[str, str]] = {}

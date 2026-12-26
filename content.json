@@ -10,7 +10,11 @@
     "themeColorLight": "#f4f1ea",
     "themeColorDark": "#12110f",
     "ogImage": "assets/og.png",
-    "ogImageAlt": "Ameet Kumar Rana, Go backend and distributed systems engineer at Druva"
+    "ogImageAlt": "Ameet Kumar Rana, Go backend and distributed systems engineer at Druva",
+    "snow": {
+      "from": "12-01",
+      "to": "01-31"
+    }
   },
   "person": {
     "name": "Ameet Kumar Rana",
