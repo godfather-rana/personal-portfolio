@@ -61,6 +61,10 @@ This shows every `todo` as a yellow callout and marks pages `noindex`. Never dep
 
 `sideProjects` renders as cards. An empty `links` list shows `status` instead (for example, a private repository). `writing.posts` takes `{"title", "date", "url", "summary"}`; with no posts the section shows `writing.empty`.
 
+### Winter snow
+
+`site.snow` sets the season (`from` and `to`, as MM-DD). Inside it, `src/snow.js` draws falling snow and shows an on/off button in the header; outside it, neither appears. Snow starts off for visitors who prefer reduced motion or use data saver. Remove `site.snow` to drop the feature.
+
 ### Add a photo
 
 The resume has no photo, so the header uses initials. To show a portrait, put an image in `assets/` and set:
@@ -101,6 +105,7 @@ The repository is [godfather-rana/personal-portfolio](https://github.com/godfath
 | `build.py` | Writes `dist/` and checks the page for banned text |
 | `src/styles.css` | Layout, light theme, dark theme |
 | `src/main.js` | Theme toggle and mobile menu |
+| `src/snow.js` | Seasonal snow and its toggle |
 | `assets/` | Resume, fonts, favicon, social image |
 
 Fraunces and IBM Plex Sans are included under the SIL Open Font License. The license texts are in `assets/fonts/`.

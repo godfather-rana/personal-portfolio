@@ -1370,6 +1370,25 @@ section {
   }
 }
 
+/* ---------- seasonal snow ---------- */
+
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: -1; /* above the page background, behind all content */
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.snow-toggle[hidden] {
+  display: none;
+}
+
+.snow-toggle[aria-pressed="true"] {
+  color: var(--accent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1384,6 +1403,7 @@ section {
 }
 
 @media print {
+  .snow,
   .site-header,
   .skip,
   .noscript,
