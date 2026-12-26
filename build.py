@@ -15,6 +15,7 @@ import re
 import shutil
 import sys
 import textwrap
+from itertools import count
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -69,7 +70,6 @@ REQUIRED_ON_HOME = (
     'id="work"',
     'id="projects"',
     'id="videos"',
-    'id="writing"',
 )
 
 
@@ -84,6 +84,9 @@ def load() -> dict:
         sys.exit("content.json is missing. It is the only copy source for the site.")
     except json.JSONDecodeError as err:
         sys.exit(f"content.json is not valid JSON: {err}")
+    # The Writing section and its menu link stay hidden until there is a post.
+    if not data.get("writing", {}).get("posts"):
+        data["nav"] = [item for item in data["nav"] if item["href"] != "#writing"]
     return data
 
 
@@ -407,25 +410,29 @@ def channel_icon(kind: str) -> str:
     )
 
 
-def channel_hero_html(channel: dict | None) -> str:
-    if not channel:
-        return ""
-    links = "".join(
-        f'<a class="is-{esc(link["kind"])}" href="{esc(check_url(link["url"], "channel"))}" rel="me">'
-        f'{channel_icon(link["kind"])}{esc(link["label"])}</a>'
-        for link in channel["links"]
-    )
-    return f'<p class="hero-channel"><span>{esc(channel["heroLine"])}</span> {links}</p>'
-
-
-def channel_html(channel: dict | None) -> str:
-    if not channel:
-        return '<p class="empty">Nothing here yet.</p>'
+def channel_links_html(channel: dict) -> str:
     links = "".join(
         f'<a class="channel-btn is-{esc(link["kind"])}" href="{esc(check_url(link["url"], "channel"))}" rel="me">'
         f'{channel_icon(link["kind"])}<span><strong>{esc(link["label"])}</strong> {esc(link["handle"])}</span></a>'
         for link in channel["links"]
     )
+    return f'<div class="channel-links">{links}</div>'
+
+
+def channel_hero_html(channel: dict | None) -> str:
+    if not channel:
+        return ""
+    return (
+        '<aside class="hero-channel" aria-label="Video channel">'
+        f'<p class="card-context">{esc(channel["name"])}</p>'
+        f'<p class="hero-channel-line">{esc(channel["heroLine"])}</p>'
+        f"{channel_links_html(channel)}</aside>"
+    )
+
+
+def channel_html(channel: dict | None) -> str:
+    if not channel:
+        return '<p class="empty">Nothing here yet.</p>'
     videos = "".join(
         f'<li><a href="{esc(check_url(video["url"], "channel video"))}">'
         '<svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><circle cx="12" cy="12" r="12"/>'
@@ -439,7 +446,7 @@ def channel_html(channel: dict | None) -> str:
         f'<p class="card-context">{esc(channel["name"])}</p>'
         f'<h3>{esc(channel["title"])}</h3>'
         f'<p>{esc(channel["summary"])}</p>'
-        f'<div class="channel-links">{links}</div></div>'
+        f"{channel_links_html(channel)}</div>"
         f"{video_html}</article>"
     )
 
@@ -517,6 +524,19 @@ def portrait_html(person: dict) -> str:
 def home_body(data: dict, drafts: bool) -> str:
     person = data["person"]
     email = person["email"]
+    number = (f"{n:02}" for n in count(1))
+    writing = data.get("writing", {})
+
+    def writing_block() -> str:
+        if not writing.get("posts") and not drafts:
+            return ""
+        return f"""<section id="writing" aria-labelledby="writing-title">
+      <div class="wrap">
+        {section_title(next(number), "Writing", "writing-title")}
+        {writing_html(writing, drafts)}
+      </div>
+    </section>"""
+
     return f"""
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-grid">
@@ -539,7 +559,7 @@ def home_body(data: dict, drafts: bool) -> str:
     </section>
     <section id="work" aria-labelledby="work-title">
       <div class="wrap">
-        {section_title("01", "Case studies", "work-title")}
+        {section_title(next(number), "Case studies", "work-title")}
         <p class="section-lead">How three systems were built: the problem, the constraints, the design, and what happens when things fail.</p>
         {case_cards_html(data["caseStudies"])}
         {also_shipped_html(data.get("alsoShipped", []))}
@@ -547,37 +567,32 @@ def home_body(data: dict, drafts: bool) -> str:
     </section>
     <section id="projects" aria-labelledby="projects-title">
       <div class="wrap">
-        {section_title("02", "Open source and side projects", "projects-title")}
+        {section_title(next(number), "Open source and side projects", "projects-title")}
         {side_projects_html(data.get("sideProjects", []), drafts)}
       </div>
     </section>
     <section id="videos" aria-labelledby="videos-title">
       <div class="wrap">
-        {section_title("03", "Videos", "videos-title")}
+        {section_title(next(number), "Videos", "videos-title")}
         {channel_html(data.get("channel"))}
       </div>
     </section>
-    <section id="writing" aria-labelledby="writing-title">
-      <div class="wrap">
-        {section_title("04", "Writing", "writing-title")}
-        {writing_html(data.get("writing", {}), drafts)}
-      </div>
-    </section>
+    {writing_block()}
     <section id="experience" aria-labelledby="experience-title">
       <div class="wrap">
-        {section_title("05", "Experience", "experience-title")}
+        {section_title(next(number), "Experience", "experience-title")}
         {experience_html(data["experience"])}
       </div>
     </section>
     <section id="skills" aria-labelledby="skills-title">
       <div class="wrap">
-        {section_title("06", "Skills", "skills-title")}
+        {section_title(next(number), "Skills", "skills-title")}
         {skills_html(data["skills"])}
       </div>
     </section>
     <section id="about" aria-labelledby="about-title">
       <div class="wrap">
-        {section_title("07", "About", "about-title")}
+        {section_title(next(number), "About", "about-title")}
         <div class="about-grid">
           <div class="prose">{paragraphs_html(data["about"]["paragraphs"])}</div>
           {snapshot_html(data["snapshot"])}
@@ -586,13 +601,13 @@ def home_body(data: dict, drafts: bool) -> str:
     </section>
     <section id="education" aria-labelledby="education-title">
       <div class="wrap">
-        {section_title("08", "Education", "education-title")}
+        {section_title(next(number), "Education", "education-title")}
         {education_html(data["education"], data["certifications"])}
       </div>
     </section>
     <section id="contact" aria-labelledby="contact-title">
       <div class="wrap">
-        {section_title("09", "Contact", "contact-title")}
+        {section_title(next(number), "Contact", "contact-title")}
         <p class="contact-lead">{esc(data["contact"]["text"])}</p>
         <p><a class="email-link" href="mailto:{esc(email)}">{esc(email)}</a></p>
         {actions_html(data.get("contactActions", data["actions"]))}
