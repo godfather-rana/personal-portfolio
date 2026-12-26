@@ -359,7 +359,8 @@ h1 {
 .identity {
   display: flex;
   align-items: center;
-  gap: clamp(1rem, 2.6vw, 1.75rem);
+  gap: clamp(1.5rem, 3.4vw, 2.5rem);
+  margin-block: 1.5rem 1.9rem;
 }
 
 .identity h1 {
@@ -370,25 +371,34 @@ h1 {
   margin: 0.6rem 0 0;
 }
 
-/* The photo melts into a white glow, and the glow fades into the page. */
+/* The photo keeps its full size. The white glow starts at its rim and fades
+   outwards into the page. */
 .portrait {
+  position: relative;
   flex: none;
   width: clamp(7rem, 18vw, 13rem);
   aspect-ratio: 1;
+}
+
+.portrait::before {
+  position: absolute;
+  inset: -13%;
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    #fff 72%,
-    rgba(255, 255, 255, 0.6) 81%,
-    rgba(255, 255, 255, 0.22) 90%,
-    rgba(255, 255, 255, 0.06) 96%,
+    #fff 77%,
+    rgba(255, 255, 255, 0.55) 83%,
+    rgba(255, 255, 255, 0.2) 90%,
+    rgba(255, 255, 255, 0.05) 96%,
     rgba(255, 255, 255, 0)
   );
+  content: "";
 }
 
 /* The PNG has gaps in the shirt and a ragged edge. The backgrounds fill the
-   gaps (white under the shirt, blue elsewhere) and the mask fades the rim. */
+   gaps: white under the shirt, blue elsewhere. */
 .portrait img {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -397,13 +407,7 @@ h1 {
   background:
     radial-gradient(circle at 57% 92%, #f6f7fa 0 14%, transparent 15%),
     linear-gradient(120deg, #22c4fb, #3b56ff);
-  --fade: radial-gradient(
-    closest-side,
-    #000 56%,
-    rgba(0, 0, 0, 0.8) 66%,
-    rgba(0, 0, 0, 0.3) 77%,
-    transparent 87%
-  );
+  --fade: radial-gradient(closest-side, #000 91%, transparent 100%);
   -webkit-mask-image: var(--fade);
   mask-image: var(--fade);
 }
