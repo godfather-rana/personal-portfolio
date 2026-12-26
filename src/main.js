@@ -11,11 +11,6 @@
 
   function apply(theme) {
     root.setAttribute("data-theme", theme);
-    try {
-      localStorage.setItem("theme", theme);
-    } catch (err) {
-      /* storage can be blocked; the attribute still updates this view */
-    }
     if (meta) {
       var color = theme === "dark" ? meta.getAttribute("data-dark") : meta.getAttribute("data-light");
       if (color) meta.setAttribute("content", color);
@@ -32,6 +27,11 @@
   if (toggle) {
     toggle.addEventListener("click", function () {
       apply(current() === "dark" ? "light" : "dark");
+      try {
+        localStorage.setItem("theme-choice", current());
+      } catch (err) {
+        /* storage can be blocked; the switch still works for this view */
+      }
     });
   }
 

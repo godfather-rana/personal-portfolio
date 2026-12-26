@@ -59,7 +59,15 @@ This shows every `todo` as a yellow callout and marks pages `noindex`. Never dep
 
 ### Side projects and writing
 
-`sideProjects` renders as cards. An empty `links` list shows `status` instead (for example, a private repository). `writing.posts` takes `{"title", "date", "url", "summary"}`; with no posts the section shows `writing.empty`.
+`sideProjects` renders as cards. An empty `links` list shows `status` instead (for example, a private repository). `writing.posts` takes `{"title", "date", "url", "summary"}`; with no posts the section and its menu link are hidden, and they return when you add one.
+
+### Videos
+
+`channel` drives the card under the hero buttons and the Videos card. Put newer videos at the top of `channel.videos` (`pattern`, `title`, `url`) and keep two or three.
+
+### Theme
+
+The site opens in dark mode. A visitor's choice is saved only when they use the theme button.
 
 ### Winter snow
 

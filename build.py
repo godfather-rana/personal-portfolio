@@ -15,6 +15,7 @@ import re
 import shutil
 import sys
 import textwrap
+from itertools import count
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -68,7 +69,7 @@ REQUIRED_ON_HOME = (
     "Selected impact",
     'id="work"',
     'id="projects"',
-    'id="writing"',
+    'id="videos"',
 )
 
 
@@ -83,6 +84,9 @@ def load() -> dict:
         sys.exit("content.json is missing. It is the only copy source for the site.")
     except json.JSONDecodeError as err:
         sys.exit(f"content.json is not valid JSON: {err}")
+    # The Writing section and its menu link stay hidden until there is a post.
+    if not data.get("writing", {}).get("posts"):
+        data["nav"] = [item for item in data["nav"] if item["href"] != "#writing"]
     return data
 
 
@@ -392,6 +396,61 @@ def side_projects_html(projects: list[dict], drafts: bool) -> str:
     return "".join(blocks)
 
 
+CHANNEL_ICONS = {
+    "youtube": '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.3 9.2v5.6l4.8-2.8z" fill="currentColor"/>',
+    "instagram": '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/>'
+    '<circle cx="16.9" cy="7.1" r=".7" fill="currentColor"/>',
+}
+
+
+def channel_icon(kind: str) -> str:
+    return (
+        '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" '
+        f'stroke-width="1.8" stroke-linejoin="round">{CHANNEL_ICONS[kind]}</svg>'
+    )
+
+
+def channel_links_html(channel: dict) -> str:
+    links = "".join(
+        f'<a class="channel-btn is-{esc(link["kind"])}" href="{esc(check_url(link["url"], "channel"))}" rel="me">'
+        f'{channel_icon(link["kind"])}<span><strong>{esc(link["label"])}</strong> {esc(link["handle"])}</span></a>'
+        for link in channel["links"]
+    )
+    return f'<div class="channel-links">{links}</div>'
+
+
+def channel_hero_html(channel: dict | None) -> str:
+    if not channel:
+        return ""
+    return (
+        '<aside class="hero-channel" aria-label="Video channel">'
+        f'<p class="card-context">{esc(channel["name"])}</p>'
+        f'<p class="hero-channel-line">{esc(channel["heroLine"])}</p>'
+        f"{channel_links_html(channel)}</aside>"
+    )
+
+
+def channel_html(channel: dict | None) -> str:
+    if not channel:
+        return '<p class="empty">Nothing here yet.</p>'
+    videos = "".join(
+        f'<li><a href="{esc(check_url(video["url"], "channel video"))}">'
+        '<svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><circle cx="12" cy="12" r="12"/>'
+        '<path d="M9.7 7.8v8.4l6.8-4.2z"/></svg>'
+        f'<span><small>{esc(video["pattern"])}</small>{esc(video["title"])}</span></a></li>'
+        for video in channel.get("videos", [])
+    )
+    video_html = f'<ul class="channel-videos" aria-label="Recent videos">{videos}</ul>' if videos else ""
+    return (
+        '<article class="channel"><div>'
+        f'<p class="card-context">{esc(channel["name"])}</p>'
+        f'<h3>{esc(channel["title"])}</h3>'
+        f'<p>{esc(channel["summary"])}</p>'
+        f"{channel_links_html(channel)}</div>"
+        f"{video_html}</article>"
+    )
+
+
 def writing_html(writing: dict, drafts: bool) -> str:
     intro = f'<p class="section-lead">{esc(writing["intro"])}</p>' if writing.get("intro") else ""
     posts = writing.get("posts") or []
@@ -457,32 +516,50 @@ def portrait_html(person: dict) -> str:
     if not photo:
         return ""
     return (
-        f'<img class="portrait" src="{esc(photo)}" alt="{esc(person["photoAlt"])}" '
-        'width="160" height="160">'
+        f'<span class="portrait"><img src="{esc(photo)}" alt="{esc(person["photoAlt"])}" '
+        'width="160" height="160"></span>'
     )
 
 
 def home_body(data: dict, drafts: bool) -> str:
     person = data["person"]
     email = person["email"]
+    number = (f"{n:02}" for n in count(1))
+    writing = data.get("writing", {})
+
+    def writing_block() -> str:
+        if not writing.get("posts") and not drafts:
+            return ""
+        return f"""<section id="writing" aria-labelledby="writing-title">
+      <div class="wrap">
+        {section_title(next(number), "Writing", "writing-title")}
+        {writing_html(writing, drafts)}
+      </div>
+    </section>"""
+
     return f"""
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-grid">
         <div>
           <p class="status"><span class="dot" aria-hidden="true"></span> {esc(person["status"])}</p>
-          <p class="eyebrow">{esc(person["eyebrow"])}</p>
-          <h1 id="hero-title">{esc(person["name"])}</h1>
-          {portrait_html(person)}
+          <div class="identity">
+            {portrait_html(person)}
+            <div>
+              <h1 id="hero-title">{esc(person["name"])}</h1>
+              <p class="eyebrow">{esc(person["eyebrow"])}</p>
+            </div>
+          </div>
           <p class="positioning">{esc(person["positioning"])}</p>
           <p class="summary">{esc(person["summary"])}</p>
           {actions_html(data["actions"])}
+          {channel_hero_html(data.get("channel"))}
         </div>
         {highlights_html(data["highlights"])}
       </div>
     </section>
     <section id="work" aria-labelledby="work-title">
       <div class="wrap">
-        {section_title("01", "Case studies", "work-title")}
+        {section_title(next(number), "Case studies", "work-title")}
         <p class="section-lead">How three systems were built: the problem, the constraints, the design, and what happens when things fail.</p>
         {case_cards_html(data["caseStudies"])}
         {also_shipped_html(data.get("alsoShipped", []))}
@@ -490,31 +567,32 @@ def home_body(data: dict, drafts: bool) -> str:
     </section>
     <section id="projects" aria-labelledby="projects-title">
       <div class="wrap">
-        {section_title("02", "Open source and side projects", "projects-title")}
+        {section_title(next(number), "Open source and side projects", "projects-title")}
         {side_projects_html(data.get("sideProjects", []), drafts)}
       </div>
     </section>
-    <section id="writing" aria-labelledby="writing-title">
+    <section id="videos" aria-labelledby="videos-title">
       <div class="wrap">
-        {section_title("03", "Writing", "writing-title")}
-        {writing_html(data.get("writing", {}), drafts)}
+        {section_title(next(number), "Videos", "videos-title")}
+        {channel_html(data.get("channel"))}
       </div>
     </section>
+    {writing_block()}
     <section id="experience" aria-labelledby="experience-title">
       <div class="wrap">
-        {section_title("04", "Experience", "experience-title")}
+        {section_title(next(number), "Experience", "experience-title")}
         {experience_html(data["experience"])}
       </div>
     </section>
     <section id="skills" aria-labelledby="skills-title">
       <div class="wrap">
-        {section_title("05", "Skills", "skills-title")}
+        {section_title(next(number), "Skills", "skills-title")}
         {skills_html(data["skills"])}
       </div>
     </section>
     <section id="about" aria-labelledby="about-title">
       <div class="wrap">
-        {section_title("06", "About", "about-title")}
+        {section_title(next(number), "About", "about-title")}
         <div class="about-grid">
           <div class="prose">{paragraphs_html(data["about"]["paragraphs"])}</div>
           {snapshot_html(data["snapshot"])}
@@ -523,13 +601,13 @@ def home_body(data: dict, drafts: bool) -> str:
     </section>
     <section id="education" aria-labelledby="education-title">
       <div class="wrap">
-        {section_title("07", "Education", "education-title")}
+        {section_title(next(number), "Education", "education-title")}
         {education_html(data["education"], data["certifications"])}
       </div>
     </section>
     <section id="contact" aria-labelledby="contact-title">
       <div class="wrap">
-        {section_title("08", "Contact", "contact-title")}
+        {section_title(next(number), "Contact", "contact-title")}
         <p class="contact-lead">{esc(data["contact"]["text"])}</p>
         <p><a class="email-link" href="mailto:{esc(email)}">{esc(email)}</a></p>
         {actions_html(data.get("contactActions", data["actions"]))}
@@ -644,6 +722,7 @@ def json_ld(data: dict) -> str:
     person = data["person"]
     skills = [item for group in data["skills"] for item in group["items"]]
     same_as = [person[key] for key in ("github", "linkedin", "leetcode", "hackerrank") if person.get(key)]
+    same_as += [link["url"] for link in (data.get("channel") or {}).get("links", [])]
     payload = {
         "@context": "https://schema.org",
         "@type": "Person",
@@ -694,7 +773,7 @@ def shell(
     )
     ld_html = f'<script type="application/ld+json">{ld}</script>' if ld else ""
     return f"""<!DOCTYPE html>
-<html lang="{esc(site["language"])}">
+<html lang="{esc(site["language"])}" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -703,8 +782,8 @@ def shell(
   <meta name="author" content="{esc(person["name"])}">
   <meta name="robots" content="{robots}">
   <meta name="format-detection" content="telephone=no">
-  <meta name="theme-color" content="{esc(site["themeColorLight"])}" data-light="{esc(site["themeColorLight"])}" data-dark="{esc(site["themeColorDark"])}">
-  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="{esc(site["themeColorDark"])}" data-light="{esc(site["themeColorLight"])}" data-dark="{esc(site["themeColorDark"])}">
+  <meta name="color-scheme" content="dark light">
   <title>{esc(title)}</title>
   <link rel="canonical" href="{esc(url)}">
   <link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">
@@ -729,13 +808,12 @@ def shell(
   <script>
     (function () {{
       try {{
-        var stored = localStorage.getItem("theme");
-        var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        var theme = localStorage.getItem("theme-choice") === "light" ? "light" : "dark";
         document.documentElement.setAttribute("data-theme", theme);
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute("content", theme === "dark" ? meta.getAttribute("data-dark") : meta.getAttribute("data-light"));
       }} catch (err) {{
-        document.documentElement.setAttribute("data-theme", "light");
+        document.documentElement.setAttribute("data-theme", "dark");
       }}
     }})();
   </script>
@@ -865,7 +943,7 @@ def generate_images(data: dict) -> None:
     icon = Image.new("RGB", (180, 180), "#1c1915")
     idraw = ImageDraw.Draw(icon)
     idraw.rounded_rectangle((0, 0, 179, 179), radius=36, fill="#1c1915")
-    mark = font(serif_bold, 72)
+    mark = font(serif_bold, 58)
     box = idraw.textbbox((0, 0), person["initials"], font=mark)
     tw, th = box[2] - box[0], box[3] - box[1]
     idraw.text(((180 - tw) / 2, (180 - th) / 2 - 8), person["initials"], font=mark, fill="#f4f1ea")
