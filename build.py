@@ -68,6 +68,7 @@ REQUIRED_ON_HOME = (
     "Selected impact",
     'id="work"',
     'id="projects"',
+    'id="videos"',
     'id="writing"',
 )
 
@@ -392,6 +393,57 @@ def side_projects_html(projects: list[dict], drafts: bool) -> str:
     return "".join(blocks)
 
 
+CHANNEL_ICONS = {
+    "youtube": '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.3 9.2v5.6l4.8-2.8z" fill="currentColor"/>',
+    "instagram": '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/>'
+    '<circle cx="16.9" cy="7.1" r=".7" fill="currentColor"/>',
+}
+
+
+def channel_icon(kind: str) -> str:
+    return (
+        '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" '
+        f'stroke-width="1.8" stroke-linejoin="round">{CHANNEL_ICONS[kind]}</svg>'
+    )
+
+
+def channel_hero_html(channel: dict | None) -> str:
+    if not channel:
+        return ""
+    links = "".join(
+        f'<a class="is-{esc(link["kind"])}" href="{esc(check_url(link["url"], "channel"))}" rel="me">'
+        f'{channel_icon(link["kind"])}{esc(link["label"])}</a>'
+        for link in channel["links"]
+    )
+    return f'<p class="hero-channel"><span>{esc(channel["heroLine"])}</span> {links}</p>'
+
+
+def channel_html(channel: dict | None) -> str:
+    if not channel:
+        return '<p class="empty">Nothing here yet.</p>'
+    links = "".join(
+        f'<a class="channel-btn is-{esc(link["kind"])}" href="{esc(check_url(link["url"], "channel"))}" rel="me">'
+        f'{channel_icon(link["kind"])}<span><strong>{esc(link["label"])}</strong> {esc(link["handle"])}</span></a>'
+        for link in channel["links"]
+    )
+    videos = "".join(
+        f'<li><a href="{esc(check_url(video["url"], "channel video"))}">'
+        '<svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><circle cx="12" cy="12" r="12"/>'
+        '<path d="M9.7 7.8v8.4l6.8-4.2z"/></svg>'
+        f'<span><small>{esc(video["pattern"])}</small>{esc(video["title"])}</span></a></li>'
+        for video in channel.get("videos", [])
+    )
+    video_html = f'<ul class="channel-videos" aria-label="Recent videos">{videos}</ul>' if videos else ""
+    return (
+        '<article class="channel"><div>'
+        f'<p class="card-context">{esc(channel["name"])}</p>'
+        f'<h3>{esc(channel["title"])}</h3>'
+        f'<p>{esc(channel["summary"])}</p>'
+        f'<div class="channel-links">{links}</div></div>'
+        f"{video_html}</article>"
+    )
+
+
 def writing_html(writing: dict, drafts: bool) -> str:
     intro = f'<p class="section-lead">{esc(writing["intro"])}</p>' if writing.get("intro") else ""
     posts = writing.get("posts") or []
@@ -457,8 +509,8 @@ def portrait_html(person: dict) -> str:
     if not photo:
         return ""
     return (
-        f'<img class="portrait" src="{esc(photo)}" alt="{esc(person["photoAlt"])}" '
-        'width="160" height="160">'
+        f'<span class="portrait"><img src="{esc(photo)}" alt="{esc(person["photoAlt"])}" '
+        'width="160" height="160"></span>'
     )
 
 
@@ -470,12 +522,17 @@ def home_body(data: dict, drafts: bool) -> str:
       <div class="wrap hero-grid">
         <div>
           <p class="status"><span class="dot" aria-hidden="true"></span> {esc(person["status"])}</p>
-          <p class="eyebrow">{esc(person["eyebrow"])}</p>
-          <h1 id="hero-title">{esc(person["name"])}</h1>
-          {portrait_html(person)}
+          <div class="identity">
+            {portrait_html(person)}
+            <div>
+              <h1 id="hero-title">{esc(person["name"])}</h1>
+              <p class="eyebrow">{esc(person["eyebrow"])}</p>
+            </div>
+          </div>
           <p class="positioning">{esc(person["positioning"])}</p>
           <p class="summary">{esc(person["summary"])}</p>
           {actions_html(data["actions"])}
+          {channel_hero_html(data.get("channel"))}
         </div>
         {highlights_html(data["highlights"])}
       </div>
@@ -494,27 +551,33 @@ def home_body(data: dict, drafts: bool) -> str:
         {side_projects_html(data.get("sideProjects", []), drafts)}
       </div>
     </section>
+    <section id="videos" aria-labelledby="videos-title">
+      <div class="wrap">
+        {section_title("03", "Videos", "videos-title")}
+        {channel_html(data.get("channel"))}
+      </div>
+    </section>
     <section id="writing" aria-labelledby="writing-title">
       <div class="wrap">
-        {section_title("03", "Writing", "writing-title")}
+        {section_title("04", "Writing", "writing-title")}
         {writing_html(data.get("writing", {}), drafts)}
       </div>
     </section>
     <section id="experience" aria-labelledby="experience-title">
       <div class="wrap">
-        {section_title("04", "Experience", "experience-title")}
+        {section_title("05", "Experience", "experience-title")}
         {experience_html(data["experience"])}
       </div>
     </section>
     <section id="skills" aria-labelledby="skills-title">
       <div class="wrap">
-        {section_title("05", "Skills", "skills-title")}
+        {section_title("06", "Skills", "skills-title")}
         {skills_html(data["skills"])}
       </div>
     </section>
     <section id="about" aria-labelledby="about-title">
       <div class="wrap">
-        {section_title("06", "About", "about-title")}
+        {section_title("07", "About", "about-title")}
         <div class="about-grid">
           <div class="prose">{paragraphs_html(data["about"]["paragraphs"])}</div>
           {snapshot_html(data["snapshot"])}
@@ -523,13 +586,13 @@ def home_body(data: dict, drafts: bool) -> str:
     </section>
     <section id="education" aria-labelledby="education-title">
       <div class="wrap">
-        {section_title("07", "Education", "education-title")}
+        {section_title("08", "Education", "education-title")}
         {education_html(data["education"], data["certifications"])}
       </div>
     </section>
     <section id="contact" aria-labelledby="contact-title">
       <div class="wrap">
-        {section_title("08", "Contact", "contact-title")}
+        {section_title("09", "Contact", "contact-title")}
         <p class="contact-lead">{esc(data["contact"]["text"])}</p>
         <p><a class="email-link" href="mailto:{esc(email)}">{esc(email)}</a></p>
         {actions_html(data.get("contactActions", data["actions"]))}
@@ -644,6 +707,7 @@ def json_ld(data: dict) -> str:
     person = data["person"]
     skills = [item for group in data["skills"] for item in group["items"]]
     same_as = [person[key] for key in ("github", "linkedin", "leetcode", "hackerrank") if person.get(key)]
+    same_as += [link["url"] for link in (data.get("channel") or {}).get("links", [])]
     payload = {
         "@context": "https://schema.org",
         "@type": "Person",

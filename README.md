@@ -61,6 +61,10 @@ This shows every `todo` as a yellow callout and marks pages `noindex`. Never dep
 
 `sideProjects` renders as cards. An empty `links` list shows `status` instead (for example, a private repository). `writing.posts` takes `{"title", "date", "url", "summary"}`; with no posts the section shows `writing.empty`.
 
+### Videos
+
+`channel` drives the line under the hero buttons and the Videos card. Put newer videos at the top of `channel.videos` (`pattern`, `title`, `url`) and keep two or three.
+
 ### Winter snow
 
 `site.snow` sets the season (`from` and `to`, as MM-DD). Inside it, `src/snow.js` draws falling snow and shows an on/off button in the header; outside it, neither appears. Snow starts off for visitors who prefer reduced motion or use data saver. Remove `site.snow` to drop the feature.

@@ -83,6 +83,10 @@
       "label": "Projects"
     },
     {
+      "href": "#videos",
+      "label": "Videos"
+    },
+    {
       "href": "#writing",
       "label": "Writing"
     },
@@ -698,6 +702,38 @@
     "todo": [
       "Each case-study TODO you answer is half a post. Candidates: moving work off a backup critical path; what semantic caching does and does not buy in an RCA tool.",
       "Post shape: {\"title\": \"...\", \"date\": \"YYYY-MM-DD\", \"url\": \"https://...\", \"summary\": \"...\"}"
+    ]
+  },
+  "channel": {
+    "name": "GodfatherCodes",
+    "title": "Coding interview patterns, explained in under a minute",
+    "summary": "I take one interview problem at a time and show the trick behind it, with its time and space cost.",
+    "heroLine": "I explain coding interview problems in under a minute:",
+    "links": [
+      {
+        "kind": "youtube",
+        "label": "YouTube",
+        "handle": "@GodfatherCodes",
+        "url": "https://www.youtube.com/@GodfatherCodes"
+      },
+      {
+        "kind": "instagram",
+        "label": "Instagram",
+        "handle": "@godfathercodes_akr",
+        "url": "https://www.instagram.com/godfathercodes_akr/"
+      }
+    ],
+    "videos": [
+      {
+        "pattern": "Two pointers",
+        "title": "Move every 0 to the end and keep the order",
+        "url": "https://www.youtube.com/shorts/hD3q2JsmHAg"
+      },
+      {
+        "pattern": "Kadane's algorithm",
+        "title": "Largest sum of side-by-side numbers, in one pass",
+        "url": "https://www.youtube.com/shorts/TfTS-D3KyXU"
+      }
     ]
   }
 }
