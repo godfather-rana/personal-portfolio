@@ -13,6 +13,8 @@
   button.hidden = false;
 
   var FRAME = 15; // ms between draws: about 60 fps on 60 and 120 Hz screens
+  var AREA = 8500; // one flake per this many square px, so big screens look as full as small ones
+  var MAX = 500;
   var REACH = 130; // px around the cursor that pushes flakes
   var mouse = { x: 0, y: 0, vx: 0, vy: 0, at: 0, on: false };
   var root = document.documentElement;
@@ -22,6 +24,7 @@
   var flakes = [];
   var width = 0;
   var height = 0;
+  var scale = 1; // flakes are up to 35% larger on wide monitors
   var raf = 0;
   var last = 0;
 
@@ -45,7 +48,7 @@
     return {
       x: Math.random() * width,
       y: anywhere ? Math.random() * height : -10,
-      r: soft ? 3 + depth * 3 : 0.6 + depth * 1.3,
+      r: (soft ? 3 + depth * 3 : 0.6 + depth * 1.3) * scale,
       soft: soft,
       alpha: soft ? 0.14 : 0.35 + depth * 0.45,
       fall: 14 + depth * 30,
@@ -60,10 +63,11 @@
     var ratio = Math.min(window.devicePixelRatio || 1, 1.5);
     width = window.innerWidth;
     height = window.innerHeight;
+    scale = Math.max(1, Math.min(1.35, width / 1600));
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    var count = Math.min(90, Math.round((width * height) / 11000));
+    var count = Math.min(MAX, Math.round((width * height) / AREA));
     while (flakes.length < count) flakes.push(flake(true));
     flakes.length = count;
   }
