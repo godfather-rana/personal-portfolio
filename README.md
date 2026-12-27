@@ -71,7 +71,7 @@ The site opens in dark mode. A visitor's choice is saved only when they use the 
 
 ### Winter snow
 
-`site.snow` sets the season (`from` and `to`, as MM-DD). Inside it, `src/snow.js` draws falling snow and shows an on/off button in the header; outside it, neither appears. Snow starts off for visitors who prefer reduced motion or use data saver. Remove `site.snow` to drop the feature.
+`site.snow` sets the season (`from` and `to`, as MM-DD). Inside it, `src/snow.js` draws falling snow and shows an on/off button in the header; outside it, neither appears. Snow starts off for visitors who prefer reduced motion or use data saver. The number of flakes follows the screen size; lower `AREA` in `src/snow.js` for heavier snow. Remove `site.snow` to drop the feature.
 
 ### Add a photo
 
