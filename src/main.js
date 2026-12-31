@@ -58,4 +58,57 @@
       setMenu(false);
     });
   }
+
+  /* The number blocks in the hero: two pointers, one pass, same as the video. */
+  var demo = document.querySelector("[data-demo]");
+  if (demo) {
+    var button = demo.querySelector("[data-demo-run]");
+    var status = demo.querySelector("[data-demo-status]");
+    var cells = Array.prototype.slice.call(demo.querySelectorAll(".cell"));
+    var start = JSON.parse(demo.getAttribute("data-values"));
+    var labels = [button.textContent, button.getAttribute("data-reset")];
+    var done = false;
+
+    /* order[slot] is the index of the cell now sitting in that slot */
+    var place = function (order) {
+      order.forEach(function (cell, slot) {
+        cells[cell].style.transform =
+          "translateX(calc(" + (slot - cell) + " * (var(--cell) + var(--gap))))";
+      });
+    };
+
+    button.hidden = false;
+    button.addEventListener("click", function () {
+      var order = start.map(function (_, i) { return i; });
+      if (done) {
+        place(order);
+        done = false;
+        button.textContent = labels[0];
+        status.textContent = start.join(", ");
+        return;
+      }
+      button.disabled = true;
+      var steps = [];
+      var write = 0;
+      for (var read = 0; read < start.length; read++) {
+        if (start[order[read]] === 0) continue;
+        if (read !== write) {
+          var held = order[write];
+          order[write] = order[read];
+          order[read] = held;
+          steps.push(order.slice());
+        }
+        write++;
+      }
+      steps.forEach(function (step, i) {
+        setTimeout(function () { place(step); }, i * 480);
+      });
+      setTimeout(function () {
+        done = true;
+        button.disabled = false;
+        button.textContent = labels[1];
+        status.textContent = order.map(function (i) { return start[i]; }).join(", ");
+      }, steps.length * 480);
+    });
+  }
 })();
