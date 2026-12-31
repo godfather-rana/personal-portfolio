@@ -15,7 +15,6 @@ import re
 import shutil
 import sys
 import textwrap
-from itertools import count
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -66,7 +65,6 @@ REQUIRED_ON_HOME = (
     "https://leetcode.com/u/godfather_rana/",
     "https://www.hackerrank.com/profile/Godfather_Rana",
     "assets/Ameet-Kumar-Rana-Resume.pdf",
-    "Selected impact",
     'id="work"',
     'id="projects"',
     'id="videos"',
@@ -133,11 +131,8 @@ def collect_todos(node: object, path: str, out: list[tuple[str, str]]) -> None:
 # ---------------------------------------------------------------- shared pieces
 
 
-def section_title(index: str, title: str, heading_id: str) -> str:
-    return (
-        f'<h2 class="section-title" id="{esc(heading_id)}">'
-        f'<span class="idx" aria-hidden="true">{esc(index)}</span> {esc(title)}</h2>'
-    )
+def section_title(title: str, heading_id: str) -> str:
+    return f'<h2 class="section-title" id="{esc(heading_id)}">{esc(title)}</h2>'
 
 
 def check_url(url: str, where: str) -> str:
@@ -273,33 +268,14 @@ def diagram_svg(diagram: dict, uid: str) -> str:
 # ---------------------------------------------------------------- home page sections
 
 
-def highlights_html(items: list[dict]) -> str:
-    rows = []
-    for item in items:
-        rows.append(
-            "<li>"
-            f"<strong>{esc(item['value'])}</strong>"
-            f"<span>{esc(item['label'])}</span>"
-            "</li>"
-        )
-    return (
-        '<aside class="impact" aria-label="Selected impact">'
-        '<p class="impact-label">Selected impact</p>'
-        f"<ul>{''.join(rows)}</ul>"
-        "</aside>"
+def cells_html(values: list, mark: list[int] | None = None) -> str:
+    """The number blocks from the videos. Decorative: the text beside them says the same."""
+    marked = set(mark or [])
+    cells = "".join(
+        f'<span class="cell{" is-marked" if i in marked else ""}">{str(v).replace("-", "&minus;")}</span>'
+        for i, v in enumerate(values)
     )
-
-
-def snapshot_html(items: list[dict]) -> str:
-    rows = []
-    for item in items:
-        rows.append(
-            "<div>"
-            f"<dt>{esc(item['label'])}</dt>"
-            f"<dd>{esc(item['value'])}</dd>"
-            "</div>"
-        )
-    return f'<dl class="snapshot">{"".join(rows)}</dl>'
+    return f'<span class="cells" aria-hidden="true">{cells}</span>'
 
 
 def paragraphs_html(paragraphs: list[str]) -> str:
@@ -335,24 +311,17 @@ def experience_html(jobs: list[dict]) -> str:
     return "".join(blocks)
 
 
-def case_cards_html(studies: list[dict]) -> str:
-    cards = []
-    for study in studies:
-        facts = "".join(f"<li>{esc(fact)}</li>" for fact in study.get("facts", []))
-        cards.append(
-            f'<article class="card cs-card" id="project-{esc(study["id"])}">'
-            f'<p class="card-context">{esc(study["context"])}</p>'
-            f'<h3><a class="card-link" href="work/{esc(study["id"])}/">{esc(study["title"])}</a></h3>'
-            '<p class="metric">'
-            f'<span class="metric-value">{esc(study["metric"])}</span>'
-            f'<span class="metric-label">{esc(study["metricLabel"])}</span>'
-            "</p>"
-            f"<p>{esc(study['summary'])}</p>"
-            f'<ul class="facts">{facts}</ul>'
-            '<p class="read-more" aria-hidden="true">Read the case study <span>&rarr;</span></p>'
-            "</article>"
-        )
-    return f'<div class="cards cards-3">{"".join(cards)}</div>'
+def case_list_html(studies: list[dict]) -> str:
+    rows = "".join(
+        f'<li class="work" id="project-{esc(study["id"])}">'
+        f'<div><h3><a href="work/{esc(study["id"])}/">{esc(study["title"])}</a></h3>'
+        f"<p>{esc(study['summary'])}</p>"
+        f'<p class="built-with">{esc(", ".join(study.get("facts", [])))}</p></div>'
+        f'<p class="work-metric"><strong>{esc(study["metric"])}</strong> {esc(study["metricLabel"])}</p>'
+        "</li>"
+        for study in studies
+    )
+    return f'<ul class="work-list">{rows}</ul>'
 
 
 def also_shipped_html(items: list[dict]) -> str:
@@ -361,7 +330,7 @@ def also_shipped_html(items: list[dict]) -> str:
     rows = "".join(
         f"<li><h4>{esc(item['title'])}</h4><p>{esc(item['text'])}</p></li>" for item in items
     )
-    return f'<div class="shipped"><h3 class="sub-title">Also shipped</h3><ul>{rows}</ul></div>'
+    return f'<div class="shipped"><h3 class="sub-title">Two more</h3><ul>{rows}</ul></div>'
 
 
 def side_projects_html(projects: list[dict], drafts: bool) -> str:
@@ -370,7 +339,7 @@ def side_projects_html(projects: list[dict], drafts: bool) -> str:
     blocks = []
     for project in projects:
         points = "".join(f"<li>{esc(p)}</li>" for p in project.get("points", []))
-        stack = "".join(f"<li>{esc(s)}</li>" for s in project.get("stack", []))
+        stack = ", ".join(project.get("stack", []))
         links = [
             f'<a href="{esc(check_url(link["url"], project["id"]))}">{esc(link["label"])}</a>'
             for link in project.get("links") or []
@@ -384,11 +353,11 @@ def side_projects_html(projects: list[dict], drafts: bool) -> str:
             f'<article class="project" id="side-{esc(project["id"])}">'
             '<div class="project-head">'
             f"<h3>{esc(project['title'])}</h3>"
-            f'<p class="card-context">{esc(project["tagline"])}</p>'
+            f'<p class="project-tagline">{esc(project["tagline"])}</p>'
             "</div>"
             f'<p class="project-summary">{esc(project["summary"])}</p>'
             f'<ul class="cs-list">{points}</ul>'
-            f'<ul class="chips" aria-label="Stack">{stack}</ul>'
+            f'<p class="built-with">Built with {esc(stack)}.</p>'
             f"{link_html}"
             f"{todo_html(project.get('todo'), drafts)}"
             "</article>"
@@ -419,14 +388,91 @@ def channel_links_html(channel: dict) -> str:
     return f'<div class="channel-links">{links}</div>'
 
 
+def walls_svg(walls: list[int]) -> str:
+    """Trapping Rain Water: grey walls, with the water each spot can hold."""
+    size, step = 26, 29
+    top = max(walls)
+    parts = []
+    for i, wall in enumerate(walls):
+        level = min(max(walls[: i + 1]), max(walls[i:]))
+        x = i * step
+        if level > wall:
+            parts.append(
+                f'<rect class="water" x="{x - 3}" y="{(top - level) * step + 6}" width="{step + 3}" '
+                f'height="{(level - wall) * step - (6 if wall else 9)}"/>'
+            )
+        for row in range(wall):
+            parts.append(f'<rect class="wall" x="{x}" y="{(top - row - 1) * step}" width="{size}" height="{size}" rx="3"/>')
+    return (
+        f'<svg class="walls" viewBox="0 0 {len(walls) * step - 3} {top * step - 3}" aria-hidden="true">'
+        f'{"".join(parts)}</svg>'
+    )
+
+
+# x, y, width, label. The same parts as in the video: phone, servers, cache, counter, database.
+SHORTENER_BOXES = ((0, 73, 74, "Phone"), (118, 20, 84, "Server"), (118, 126, 84, "Server"),
+                   (252, 0, 108, "Cache"), (252, 73, 108, "Database"), (252, 146, 108, "Counter"))
+SHORTENER_LINES = ("M74 92L118 39", "M74 92L118 145", "M202 39L252 19", "M202 39L252 92", "M202 145L252 92", "M202 145L252 165")
+
+
+def shortener_html(feature: dict) -> str:
+    lines = "".join(f'<path d="{path}"/>' for path in SHORTENER_LINES)
+    boxes = "".join(
+        f'<rect x="{x}" y="{y}" width="{w}" height="38" rx="5"/>'
+        f'<text x="{x + w / 2:g}" y="{y + 24}" text-anchor="middle">{esc(label)}</text>'
+        for x, y, w, label in SHORTENER_BOXES
+    )
+    return (
+        '<div class="shortener" aria-hidden="true">'
+        f'<p class="long-link">{esc(feature["longLink"])}</p>'
+        f'{cells_html(list(feature["shortCode"]), list(range(len(feature["shortCode"]))))}'
+        f'<svg viewBox="-1 -1 362 186"><g class="wires">{lines}</g>{boxes}</svg></div>'
+    )
+
+
+def feature_html(feature: dict | None) -> str:
+    if not feature:
+        return ""
+    more = "".join(
+        f'<a href="{esc(check_url(link["url"], "channel feature"))}">{esc(link["label"])}</a>'
+        for link in feature.get("more", [])
+    )
+    return (
+        '<article class="feature"><div>'
+        f'<p class="feature-label">{esc(feature["label"])}</p>'
+        f'<h3>{esc(feature["title"])}</h3>'
+        f'{paragraphs_html(feature["text"])}'
+        f'<p class="feature-links"><a class="channel-btn" href="{esc(check_url(feature["url"], "channel feature"))}">'
+        f'{channel_icon("youtube")}<strong>{esc(feature["button"])}</strong></a>{more}</p>'
+        f"</div>{shortener_html(feature)}</article>"
+    )
+
+
 def channel_hero_html(channel: dict | None) -> str:
     if not channel:
         return ""
+    demo = channel.get("demo")
+    demo_html = (
+        f'<div class="demo" data-demo data-values="{esc(json.dumps(demo["values"]))}">'
+        f'<p class="demo-label">{esc(demo["label"])}</p>'
+        f'{cells_html(demo["values"], [i for i, v in enumerate(demo["values"]) if v == 0])}'
+        f'<button class="demo-btn" type="button" data-demo-run hidden data-reset="{esc(demo["reset"])}">'
+        f'{esc(demo["button"])}</button>'
+        '<p class="sr-only" role="status" data-demo-status></p></div>'
+        if demo
+        else ""
+    )
+    feature = channel.get("feature")
+    feature_link = (
+        f'<p class="hero-feature"><a href="{esc(check_url(feature["url"], "channel feature"))}">'
+        f'{esc(feature["heroText"])}</a></p>'
+        if feature
+        else ""
+    )
     return (
         '<aside class="hero-channel" aria-label="Video channel">'
-        f'<p class="card-context">{esc(channel["name"])}</p>'
         f'<p class="hero-channel-line">{esc(channel["heroLine"])}</p>'
-        f"{channel_links_html(channel)}</aside>"
+        f"{demo_html}{feature_link}{channel_links_html(channel)}</aside>"
     )
 
 
@@ -435,20 +481,12 @@ def channel_html(channel: dict | None) -> str:
         return '<p class="empty">Nothing here yet.</p>'
     videos = "".join(
         f'<li><a href="{esc(check_url(video["url"], "channel video"))}">'
-        '<svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><circle cx="12" cy="12" r="12"/>'
-        '<path d="M9.7 7.8v8.4l6.8-4.2z"/></svg>'
-        f'<span><small>{esc(video["pattern"])}</small>{esc(video["title"])}</span></a></li>'
+        f'<span class="video-art">{walls_svg(video["walls"]) if video.get("walls") else cells_html(video.get("cells", []), video.get("mark"))}</span>'
+        f'<strong>{esc(video["title"])}</strong><span>{esc(video["pattern"])}</span></a></li>'
         for video in channel.get("videos", [])
     )
     video_html = f'<ul class="channel-videos" aria-label="Recent videos">{videos}</ul>' if videos else ""
-    return (
-        '<article class="channel"><div>'
-        f'<p class="card-context">{esc(channel["name"])}</p>'
-        f'<h3>{esc(channel["title"])}</h3>'
-        f'<p>{esc(channel["summary"])}</p>'
-        f"{channel_links_html(channel)}</div>"
-        f"{video_html}</article>"
-    )
+    return f'<p class="section-lead">{esc(channel["summary"])}</p>{feature_html(channel.get("feature"))}{video_html}{channel_links_html(channel)}'
 
 
 def writing_html(writing: dict, drafts: bool) -> str:
@@ -471,44 +509,10 @@ def writing_html(writing: dict, drafts: bool) -> str:
 
 
 def skills_html(groups: list[dict]) -> str:
-    if not groups:
-        return '<p class="empty">Skills are added in content.json.</p>'
-    blocks = []
-    for group in groups:
-        chips = "".join(f"<li>{esc(item)}</li>" for item in group["items"])
-        blocks.append(
-            '<div class="skill-block">'
-            f"<h3>{esc(group['level'])}</h3>"
-            f'<ul class="chips">{chips}</ul>'
-            "</div>"
-        )
-    return f'<div class="skills-grid">{"".join(blocks)}</div>'
-
-
-def education_html(schools: list[dict], certifications: list[dict]) -> str:
-    cards = []
-    for school in schools:
-        detail = f'<p>{esc(school["detail"])}</p>' if school.get("detail") else ""
-        cards.append(
-            '<article class="edu-card">'
-            f"<h3>{esc(school['school'])}</h3>"
-            f'<p>{esc(school["credential"])}</p>'
-            f"{detail}"
-            f'<p class="muted">{esc(school["location"])}</p>'
-            f'<p class="muted">{esc(school["dates"])}</p>'
-            "</article>"
-        )
-    for cert in certifications:
-        issuer = f'<p class="muted">{esc(cert["issuer"])}</p>' if cert.get("issuer") else ""
-        cards.append(
-            '<article class="cert-card">'
-            f"<h3>{esc(cert['name'])}</h3>"
-            f"{issuer}"
-            "</article>"
-        )
-    if not cards:
-        return '<p class="empty">Education is added in content.json.</p>'
-    return f'<div class="edu-grid">{"".join(cards)}</div>'
+    rows = "".join(
+        f'<div><dt>{esc(group["level"])}</dt><dd>{esc(", ".join(group["items"]))}</dd></div>' for group in groups
+    )
+    return f'<dl class="skills">{rows}</dl>'
 
 
 def portrait_html(person: dict) -> str:
@@ -524,7 +528,6 @@ def portrait_html(person: dict) -> str:
 def home_body(data: dict, drafts: bool) -> str:
     person = data["person"]
     email = person["email"]
-    number = (f"{n:02}" for n in count(1))
     writing = data.get("writing", {})
 
     def writing_block() -> str:
@@ -532,7 +535,7 @@ def home_body(data: dict, drafts: bool) -> str:
             return ""
         return f"""<section id="writing" aria-labelledby="writing-title">
       <div class="wrap">
-        {section_title(next(number), "Writing", "writing-title")}
+        {section_title("Writing", "writing-title")}
         {writing_html(writing, drafts)}
       </div>
     </section>"""
@@ -541,7 +544,6 @@ def home_body(data: dict, drafts: bool) -> str:
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-grid">
         <div>
-          <p class="status"><span class="dot" aria-hidden="true"></span> {esc(person["status"])}</p>
           <div class="identity">
             {portrait_html(person)}
             <div>
@@ -550,64 +552,53 @@ def home_body(data: dict, drafts: bool) -> str:
             </div>
           </div>
           <p class="positioning">{esc(person["positioning"])}</p>
-          <p class="summary">{esc(person["summary"])}</p>
+          <div class="summary">{paragraphs_html(person["summary"])}<p><strong>{esc(person["status"])}</strong></p></div>
           {actions_html(data["actions"])}
-          {channel_hero_html(data.get("channel"))}
         </div>
-        {highlights_html(data["highlights"])}
+        {channel_hero_html(data.get("channel"))}
       </div>
     </section>
     <section id="work" aria-labelledby="work-title">
       <div class="wrap">
-        {section_title(next(number), "Case studies", "work-title")}
-        <p class="section-lead">How three systems were built: the problem, the constraints, the design, and what happens when things fail.</p>
-        {case_cards_html(data["caseStudies"])}
+        {section_title("What I've built at Druva", "work-title")}
+        {case_list_html(data["caseStudies"])}
         {also_shipped_html(data.get("alsoShipped", []))}
       </div>
     </section>
-    <section id="projects" aria-labelledby="projects-title">
+    <section class="split" id="projects" aria-labelledby="projects-title">
       <div class="wrap">
-        {section_title(next(number), "Open source and side projects", "projects-title")}
+        {section_title("Something I built for myself", "projects-title")}
         {side_projects_html(data.get("sideProjects", []), drafts)}
       </div>
     </section>
     <section id="videos" aria-labelledby="videos-title">
       <div class="wrap">
-        {section_title(next(number), "Videos", "videos-title")}
+        {section_title((data.get("channel") or {}).get("title", "Videos"), "videos-title")}
         {channel_html(data.get("channel"))}
       </div>
     </section>
     {writing_block()}
-    <section id="experience" aria-labelledby="experience-title">
+    <section class="split" id="experience" aria-labelledby="experience-title">
       <div class="wrap">
-        {section_title(next(number), "Experience", "experience-title")}
+        {section_title("Where I've worked", "experience-title")}
         {experience_html(data["experience"])}
       </div>
     </section>
-    <section id="skills" aria-labelledby="skills-title">
+    <section class="split" id="skills" aria-labelledby="skills-title">
       <div class="wrap">
-        {section_title(next(number), "Skills", "skills-title")}
+        {section_title("Tools I know", "skills-title")}
         {skills_html(data["skills"])}
       </div>
     </section>
-    <section id="about" aria-labelledby="about-title">
+    <section class="split" id="about" aria-labelledby="about-title">
       <div class="wrap">
-        {section_title(next(number), "About", "about-title")}
-        <div class="about-grid">
-          <div class="prose">{paragraphs_html(data["about"]["paragraphs"])}</div>
-          {snapshot_html(data["snapshot"])}
-        </div>
+        {section_title("A bit about me", "about-title")}
+        <div class="prose">{paragraphs_html(data["about"]["paragraphs"])}</div>
       </div>
     </section>
-    <section id="education" aria-labelledby="education-title">
+    <section class="split" id="contact" aria-labelledby="contact-title">
       <div class="wrap">
-        {section_title(next(number), "Education", "education-title")}
-        {education_html(data["education"], data["certifications"])}
-      </div>
-    </section>
-    <section id="contact" aria-labelledby="contact-title">
-      <div class="wrap">
-        {section_title(next(number), "Contact", "contact-title")}
+        {section_title("Say hello", "contact-title")}
         <p class="contact-lead">{esc(data["contact"]["text"])}</p>
         <p><a class="email-link" href="mailto:{esc(email)}">{esc(email)}</a></p>
         {actions_html(data.get("contactActions", data["actions"]))}
@@ -654,7 +645,7 @@ def case_body(data: dict, index: int, drafts: bool) -> str:
     sections = [s for s in study["sections"] if drafts or section_has_content(s)]
     toc = "".join(f'<li><a href="#{esc(s["id"])}">{esc(s["title"])}</a></li>' for s in sections)
     body = "".join(case_section_html(study, s, drafts) for s in sections)
-    facts = "".join(f"<li>{esc(f)}</li>" for f in study.get("facts", []))
+    facts = ", ".join(study.get("facts", []))
     prev_s = studies[index - 1] if index > 0 else None
     next_s = studies[index + 1] if index + 1 < len(studies) else None
     pager = []
@@ -668,7 +659,7 @@ def case_body(data: dict, index: int, drafts: bool) -> str:
         )
     return f"""
     <article class="wrap cs" aria-labelledby="cs-title">
-      <p class="crumb"><a href="../../#work"><span aria-hidden="true">&larr;</span> All case studies</a></p>
+      <p class="crumb"><a href="../../#work">Back to all work</a></p>
       <header class="cs-head">
         <p class="card-context">{esc(study["context"])}</p>
         <h1 id="cs-title">{esc(study["title"])}</h1>
@@ -677,7 +668,7 @@ def case_body(data: dict, index: int, drafts: bool) -> str:
           <span class="metric-value">{esc(study["metric"])}</span>
           <span class="metric-label">{esc(study["metricLabel"])}</span>
         </p>
-        <ul class="facts">{facts}</ul>
+        <p class="built-with">{esc(facts)}</p>
       </header>
       <div class="cs-layout">
         <nav class="toc" aria-label="On this page">
@@ -801,7 +792,7 @@ def shell(
   <meta name="twitter:description" content="{esc(description)}">
   <meta name="twitter:image" content="{esc(og_image)}">
   <meta name="twitter:image:alt" content="{esc(site["ogImageAlt"])}">
-  <link rel="preload" href="{prefix}assets/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{prefix}assets/fonts/plex-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{prefix}assets/fonts/plex-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{prefix}styles.css">
   {ld_html}
@@ -904,18 +895,18 @@ def generate_images(data: dict) -> None:
 
     person = data["person"]
     width, height = 1200, 630
-    image = Image.new("RGB", (width, height), "#141311")
+    image = Image.new("RGB", (width, height), "#0c111c")
     draw = ImageDraw.Draw(image)
-    draw.rectangle((0, 0, 16, height), fill="#0f5c4c")
-    draw.text((80, 78), "GO BACKEND AND DISTRIBUTED SYSTEMS", font=font(sans, 20), fill="#9fe0d2")
-    draw.text((80, 130), person["name"], font=font(serif_bold, 76), fill="#f4f0e7")
-    draw.text((80, 240), person["positioning"], font=font(sans_reg, 32), fill="#c1b9ad")
-    draw.text((80, 292), person["eyebrow"], font=font(sans, 26), fill="#f4f0e7")
-    draw.line((80, 360, 1120, 360), fill="#34302a", width=2)
-    highlights = data["highlights"][:3]
+    draw.rectangle((0, 0, 16, height), fill="#a9c4f0")
+    draw.text((80, 78), "GO BACKEND AND DISTRIBUTED SYSTEMS", font=font(sans, 20), fill="#a9c4f0")
+    draw.text((80, 130), person["name"], font=font(serif_bold, 76), fill="#f3f4f7")
+    draw.text((80, 240), person["positioning"], font=font(sans_reg, 32), fill="#aab3c5")
+    draw.text((80, 292), person["eyebrow"], font=font(sans, 26), fill="#f3f4f7")
+    draw.line((80, 360, 1120, 360), fill="#2a3347", width=2)
+    highlights = [{"value": s["metric"], "label": s["metricLabel"]} for s in data["caseStudies"][:3]]
     x = 80
     for item in highlights:
-        draw.text((x, 400), item["value"], font=font(serif_bold, 48), fill="#9fe0d2")
+        draw.text((x, 400), item["value"], font=font(serif_bold, 48), fill="#a9c4f0")
         label = item["label"]
         # wrap a long label onto two lines so cards stay inside the canvas
         words = label.split()
@@ -930,19 +921,19 @@ def generate_images(data: dict) -> None:
                 line2.append(word)
         if len(line2) == 1 and line1:
             line2.insert(0, line1.pop())
-        draw.text((x, 464), " ".join(line1), font=font(sans_reg, 20), fill="#c1b9ad")
+        draw.text((x, 464), " ".join(line1), font=font(sans_reg, 20), fill="#aab3c5")
         if line2:
-            draw.text((x, 490), " ".join(line2), font=font(sans_reg, 20), fill="#c1b9ad")
+            draw.text((x, 490), " ".join(line2), font=font(sans_reg, 20), fill="#aab3c5")
         x += 340
     parsed = urlparse(data["site"]["url"])
     public_path = (parsed.netloc + parsed.path).rstrip("/")
-    draw.text((80, 568), public_path, font=font(sans, 20), fill="#8a8378")
+    draw.text((80, 568), public_path, font=font(sans, 20), fill="#8791a6")
     og_path = ROOT / "assets" / "og.png"
     image.save(og_path, "PNG", optimize=True)
 
-    icon = Image.new("RGB", (180, 180), "#1c1915")
+    icon = Image.new("RGB", (180, 180), "#0c111c")
     idraw = ImageDraw.Draw(icon)
-    idraw.rounded_rectangle((0, 0, 179, 179), radius=36, fill="#1c1915")
+    idraw.rounded_rectangle((0, 0, 179, 179), radius=36, fill="#0c111c")
     mark = font(serif_bold, 58)
     box = idraw.textbbox((0, 0), person["initials"], font=mark)
     tw, th = box[2] - box[0], box[3] - box[1]

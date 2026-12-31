@@ -26,7 +26,7 @@ Open `http://127.0.0.1:47321`.
 
 ### Pages
 
-- `index.html`: hero, case studies, side projects, writing, experience, skills, about, education, contact.
+- `index.html`: hero with the channel card, work, side project, videos, writing (once there is a post), experience, skills, about (with education), contact.
 - `work/<id>/index.html`: one page per entry in `caseStudies`. Each has Problem, Constraints, Architecture (an inline SVG diagram generated from `diagram`), Key decisions and trade-offs, Failure modes, and Results.
 
 ### Add or edit a case study
@@ -63,7 +63,7 @@ This shows every `todo` as a yellow callout and marks pages `noindex`. Never dep
 
 ### Videos
 
-`channel` drives the card under the hero buttons and the Videos card. Put newer videos at the top of `channel.videos` (`pattern`, `title`, `url`) and keep two or three.
+`channel` drives the card beside the hero and the Videos section. Put newer videos at the top of `channel.videos` (`pattern`, `title`, `url`) and keep two or three. `cells` draws the number blocks from the video and `mark` lists the positions to colour gold, counting from 0. `walls` draws the rain water picture instead. `channel.feature` is the large system design video. `channel.demo` is the "Move the zeroes" button in the hero card.
 
 ### Theme
 
@@ -116,7 +116,7 @@ The repository is [godfather-rana/personal-portfolio](https://github.com/godfath
 | `src/snow.js` | Seasonal snow and its toggle |
 | `assets/` | Resume, fonts, favicon, social image |
 
-Fraunces and IBM Plex Sans are included under the SIL Open Font License. The license texts are in `assets/fonts/`.
+IBM Plex Sans is included under the SIL Open Font License. The license text is in `assets/fonts/`.
 
 ## Placeholders
 
