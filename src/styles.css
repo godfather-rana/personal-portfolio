@@ -30,6 +30,11 @@
   --muted: #525c70;
   --line: #d5dae3;
   --accent: #24508f;
+  --panel: #e2e9f5;
+  --note: #fff;
+  --node: #fff;
+  --node-line: #8b9cbd;
+  --label: #24508f;
   --header: rgba(246, 247, 249, 0.92);
   --sans: "IBM Plex Sans", "Segoe UI", sans-serif;
   /* Blue and navy come from the portrait. Gold is a quiet nod to the videos:
@@ -49,6 +54,11 @@
   --muted: #aab3c5;
   --line: #2a3347;
   --accent: #a9c4f0;
+  --panel: #151c2b;
+  --note: #e9edf5;
+  --node: #222c42;
+  --node-line: #55617c;
+  --label: #d8bd84;
   --header: rgba(12, 17, 28, 0.92);
 }
 
@@ -850,7 +860,6 @@ section {
   margin: 0.5rem 0 1rem;
   padding: 1rem;
   background: var(--surface);
-  border: 1px solid var(--line);
   border-radius: var(--radius);
 }
 
@@ -913,9 +922,9 @@ section {
 
 .pager {
   display: grid;
-  gap: 0.75rem;
+  gap: 2.75rem;
   margin-top: 3rem;
-  padding-top: 1.5rem;
+  padding-top: 2.75rem;
   border-top: 1px solid var(--line);
 }
 
@@ -923,7 +932,6 @@ section {
   display: grid;
   gap: 0.15rem;
   padding: 0.9rem 1rem;
-  border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface);
   text-decoration: none;
@@ -932,7 +940,7 @@ section {
 }
 
 .pager a:hover {
-  border-color: var(--accent);
+  text-decoration: underline;
 }
 
 .pager span {
@@ -1043,7 +1051,7 @@ section {
 
 .cells {
   --cell: 3rem;
-  --gap: 0.35rem;
+  --gap: 0.45rem;
   display: flex;
   gap: var(--gap);
 }
@@ -1070,10 +1078,9 @@ section {
 /* ---------- channel card in the hero ---------- */
 
 .hero-channel {
-  padding: 1.75rem 1.6rem 3.1rem;
+  padding: 1.75rem 1.6rem 1.9rem;
   background: var(--blue);
   color: #fff;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.75rem), 0 100%);
 }
 
 .hero-channel-line {
@@ -1264,8 +1271,8 @@ section {
   height: 100%;
   padding: 1.5rem;
   border-radius: var(--radius);
-  background: #151c2b;
-  color: #f3f4f7;
+  background: var(--panel);
+  color: var(--ink);
   text-decoration: none;
 }
 
@@ -1299,12 +1306,12 @@ section {
   margin-bottom: 1.25rem;
   padding: clamp(1.4rem, 4vw, 2.75rem);
   border-radius: var(--radius);
-  background: #151c2b;
-  color: #f3f4f7;
+  background: var(--panel);
+  color: var(--ink);
 }
 
 .feature-label {
-  color: var(--gold);
+  color: var(--label);
   font-weight: 600;
 }
 
@@ -1331,12 +1338,7 @@ section {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: #f3f4f7;
-}
-
-.feature :focus-visible,
-.channel-videos :focus-visible {
-  outline-color: var(--gold);
+  color: var(--ink);
 }
 
 .shortener {
@@ -1348,7 +1350,7 @@ section {
 .long-link {
   padding: 0.9rem 1rem;
   border-radius: 5px;
-  background: #e9edf5;
+  background: var(--note);
   color: #0c111c;
   font-size: 0.95rem;
   line-height: 1.45;
@@ -1365,12 +1367,12 @@ section {
 }
 
 .shortener rect {
-  fill: #222c42;
-  stroke: #55617c;
+  fill: var(--node);
+  stroke: var(--node-line);
 }
 
 .shortener text {
-  fill: #f3f4f7;
+  fill: var(--ink);
   font: 600 15px var(--sans);
 }
 
@@ -1392,7 +1394,7 @@ section {
 }
 
 .channel-videos a > span:last-child {
-  color: #aab3c5;
+  color: var(--muted);
   font-size: 0.95rem;
 }
 
@@ -1422,6 +1424,96 @@ section {
   max-width: 62ch;
 }
 
+/* ---------- faded edges ----------
+   Each box fades into the page through a blurred layer of its own colour. The
+   fade sits outside the box, so the content keeps its full space. */
+
+.hero-channel,
+.feature,
+.channel-videos a,
+.diagram,
+.pager a {
+  --fade: 12px;
+  position: relative;
+  isolation: isolate;
+  border-radius: 14px;
+}
+
+.hero-channel::before,
+.feature::before,
+.channel-videos a::before,
+.diagram::before,
+.pager a::before {
+  position: absolute;
+  inset: calc(var(--fade) * -1);
+  z-index: -1;
+  border-radius: 22px;
+  background: var(--box);
+  filter: blur(calc(var(--fade) / 2));
+  content: "";
+}
+
+.hero-channel {
+  --box: var(--blue);
+  --fade: 16px;
+}
+
+.feature,
+.channel-videos a {
+  --box: var(--panel);
+}
+
+.feature {
+  --fade: 16px;
+  margin-bottom: 2.75rem;
+}
+
+.diagram,
+.pager a {
+  --box: var(--surface);
+}
+
+.channel-videos {
+  gap: 2.25rem;
+}
+
+.channel-videos + .channel-links {
+  margin-top: 2.25rem;
+}
+
+.cell,
+.long-link {
+  box-shadow: 0 0 4px 1px var(--box);
+}
+
+.cell {
+  --box: #3a455d;
+}
+
+.demo .cell {
+  --box: var(--navy);
+}
+
+.cell.is-marked,
+.demo .cell.is-marked {
+  --box: var(--gold);
+}
+
+.long-link {
+  --box: var(--note);
+}
+
+/* Phones have a narrow margin, so the fade is shorter there. */
+@media (max-width: 600px) {
+  .hero-channel,
+  .feature,
+  .channel-videos a,
+  .diagram,
+  .pager a {
+    --fade: 8px;
+  }
+}
+
 @media (min-width: 760px) {
   .work {
     grid-template-columns: minmax(0, 1fr) 14rem;
@@ -1435,7 +1527,7 @@ section {
   }
 
   .channel-videos {
-    gap: 1.25rem;
+    gap: 2.25rem;
   }
 
   .feature {
