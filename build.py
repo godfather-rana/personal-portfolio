@@ -897,8 +897,8 @@ def generate_images(data: dict) -> None:
     width, height = 1200, 630
     image = Image.new("RGB", (width, height), "#0c111c")
     draw = ImageDraw.Draw(image)
-    draw.rectangle((0, 0, 16, height), fill="#f6c953")
-    draw.text((80, 78), "GO BACKEND AND DISTRIBUTED SYSTEMS", font=font(sans, 20), fill="#f6c953")
+    draw.rectangle((0, 0, 16, height), fill="#a9c4f0")
+    draw.text((80, 78), "GO BACKEND AND DISTRIBUTED SYSTEMS", font=font(sans, 20), fill="#a9c4f0")
     draw.text((80, 130), person["name"], font=font(serif_bold, 76), fill="#f3f4f7")
     draw.text((80, 240), person["positioning"], font=font(sans_reg, 32), fill="#aab3c5")
     draw.text((80, 292), person["eyebrow"], font=font(sans, 26), fill="#f3f4f7")
@@ -906,7 +906,7 @@ def generate_images(data: dict) -> None:
     highlights = [{"value": s["metric"], "label": s["metricLabel"]} for s in data["caseStudies"][:3]]
     x = 80
     for item in highlights:
-        draw.text((x, 400), item["value"], font=font(serif_bold, 48), fill="#f6c953")
+        draw.text((x, 400), item["value"], font=font(serif_bold, 48), fill="#a9c4f0")
         label = item["label"]
         # wrap a long label onto two lines so cards stay inside the canvas
         words = label.split()
