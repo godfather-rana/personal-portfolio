@@ -1268,8 +1268,125 @@ section {
 }
 
 .channel-videos .cells {
-  --cell: clamp(2.2rem, 10.5vw, 3rem);
+  --cell: clamp(2rem, 10.5vw, 2.7rem);
+}
+
+.video-art {
+  display: flex;
+  align-items: end;
   margin-bottom: 1rem;
+}
+
+.walls {
+  height: 7.5rem;
+}
+
+.walls .wall {
+  fill: #55617c;
+}
+
+.walls .water {
+  fill: #35b4f2;
+}
+
+/* ---------- system design feature ---------- */
+
+.feature {
+  display: grid;
+  gap: 2rem;
+  margin-bottom: 1.25rem;
+  padding: clamp(1.4rem, 4vw, 2.75rem);
+  border-radius: var(--radius);
+  background: #151c2b;
+  color: #f3f4f7;
+}
+
+.feature-label {
+  color: var(--yellow);
+  font-weight: 600;
+}
+
+.feature h3 {
+  margin: 0.3rem 0 0.9rem;
+  font-size: clamp(1.9rem, 4vw, 2.9rem);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.feature p + p {
+  margin-top: 0.8rem;
+}
+
+.feature .feature-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+  margin-top: 1.4rem;
+}
+
+.feature-links a:not(.channel-btn) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #f3f4f7;
+}
+
+.feature :focus-visible,
+.channel-videos :focus-visible {
+  outline-color: var(--yellow);
+}
+
+.shortener {
+  display: grid;
+  gap: 1rem;
+  align-content: center;
+}
+
+.long-link {
+  padding: 0.9rem 1rem;
+  border-radius: 5px;
+  background: #fbf3df;
+  color: #7a1a22;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.shortener .cells {
+  --cell: clamp(2.2rem, 11vw, 3rem);
+}
+
+.shortener svg {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.shortener rect {
+  fill: #222c42;
+  stroke: #55617c;
+}
+
+.shortener text {
+  fill: #f3f4f7;
+  font: 600 15px var(--sans);
+}
+
+.wires {
+  fill: none;
+  stroke: var(--yellow);
+  stroke-width: 2;
+}
+
+.hero-feature {
+  margin-top: 0.9rem;
+  padding-top: 1.1rem;
+  border-top: 2px solid var(--navy);
+}
+
+.hero-feature a {
+  color: var(--navy);
+  font-weight: 600;
 }
 
 .channel-videos a > span:last-child {
@@ -1318,9 +1435,22 @@ section {
   .channel-videos {
     gap: 1.25rem;
   }
+
+  .feature {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 3.5rem;
+  }
 }
 
 @media (min-width: 960px) {
+  .channel-videos {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .video-art {
+    height: 7.5rem;
+  }
+
   .split .wrap {
     display: grid;
     grid-template-columns: 17rem minmax(0, 1fr);

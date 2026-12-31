@@ -2,7 +2,7 @@
   "_note": "Single source of copy for the site. Edit this file, then run python3 build.py. Keys named todo or todos are never rendered on the live site; python3 build.py --drafts shows them inline for local review. Do not add a phone number.",
   "site": {
     "title": "Ameet Kumar Rana | Go Backend Engineer",
-    "description": "Ameet Kumar Rana writes Go backend services at Druva, Pune, and explains coding interview problems as GodfatherCodes. Open to backend and applied AI roles.",
+    "description": "Ameet Kumar Rana writes Go backend services at Druva, Pune, and explains coding and system design interviews as GodfatherCodes. Open to backend and applied AI roles.",
     "keywords": "Ameet Kumar Rana, Go, Golang, distributed systems, backend engineer, Druva, Microsoft Graph, AWS",
     "url": "https://ameet-rana.vercel.app/",
     "locale": "en_US",
@@ -668,8 +668,8 @@
   "channel": {
     "name": "GodfatherCodes",
     "title": "I'm also GodfatherCodes",
-    "summary": "On YouTube and Instagram I take one interview problem at a time and show the trick behind it, with its time and space cost.",
-    "heroLine": "I explain coding interview problems in under a minute",
+    "summary": "On YouTube and Instagram I take one interview question at a time and explain it simply. Coding problems are Shorts of a minute or two. System design gets the full answer.",
+    "heroLine": "I explain coding and system design interviews",
     "links": [
       {
         "kind": "youtube",
@@ -686,19 +686,16 @@
     ],
     "videos": [
       {
-        "pattern": "Two pointers",
-        "title": "Move every 0 to the end and keep the order",
-        "url": "https://www.youtube.com/shorts/hD3q2JsmHAg",
-        "cells": [
-          4,
-          0,
-          2,
-          0,
-          7
-        ],
-        "mark": [
+        "pattern": "Trapping Rain Water",
+        "title": "It rains on these walls. How much water stays?",
+        "url": "https://www.youtube.com/shorts/1WUVE0XXCGs",
+        "walls": [
+          3,
           1,
-          3
+          0,
+          4,
+          1,
+          2
         ]
       },
       {
@@ -718,6 +715,22 @@
           3,
           4
         ]
+      },
+      {
+        "pattern": "Two pointers",
+        "title": "Move every 0 to the end and keep the order",
+        "url": "https://www.youtube.com/shorts/hD3q2JsmHAg",
+        "cells": [
+          4,
+          0,
+          2,
+          0,
+          7
+        ],
+        "mark": [
+          1,
+          3
+        ]
       }
     ],
     "demo": {
@@ -731,6 +744,29 @@
       "label": "Move every 0 to the end and keep the order",
       "button": "Move the zeroes",
       "reset": "Put them back"
+    },
+    "feature": {
+      "label": "System design, 13 minutes",
+      "title": "Design a URL shortener",
+      "heroText": "Watch: design a URL shortener",
+      "text": [
+        "Kriti's wedding invite has a map link three lines long. This video makes it six characters, and answers the whole interview question on the way.",
+        "Requirements, the numbers, the API, base 62, the database, the cache, and a one-page map to look at just before your interview."
+      ],
+      "url": "https://www.youtube.com/watch?v=z8b7FhW65Hs",
+      "button": "Watch the full answer",
+      "more": [
+        {
+          "label": "Short, part 1",
+          "url": "https://www.youtube.com/shorts/RQPTLsXNlK8"
+        },
+        {
+          "label": "Short, part 2",
+          "url": "https://www.youtube.com/shorts/r17W7JbwvnI"
+        }
+      ],
+      "longLink": "https://maps.example.com/place/wedding-hall/@18.52,73.85,17z/data=!3m1!4b1!4m6?invite=kriti&entry=share",
+      "shortCode": "k7Qx2P"
     }
   }
 }

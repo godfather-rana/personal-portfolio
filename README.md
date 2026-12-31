@@ -63,7 +63,7 @@ This shows every `todo` as a yellow callout and marks pages `noindex`. Never dep
 
 ### Videos
 
-`channel` drives the card beside the hero and the Videos section. Put newer videos at the top of `channel.videos` (`pattern`, `title`, `url`) and keep two or three. `cells` draws the number blocks from the video and `mark` lists the positions to colour yellow, counting from 0. `channel.demo` is the "Move the zeroes" button in the hero card.
+`channel` drives the card beside the hero and the Videos section. Put newer videos at the top of `channel.videos` (`pattern`, `title`, `url`) and keep two or three. `cells` draws the number blocks from the video and `mark` lists the positions to colour yellow, counting from 0. `walls` draws the rain water picture instead. `channel.feature` is the large system design video. `channel.demo` is the "Move the zeroes" button in the hero card.
 
 ### Theme
 

@@ -268,7 +268,7 @@ def diagram_svg(diagram: dict, uid: str) -> str:
 # ---------------------------------------------------------------- home page sections
 
 
-def cells_html(values: list[int], mark: list[int] | None = None) -> str:
+def cells_html(values: list, mark: list[int] | None = None) -> str:
     """The number blocks from the videos. Decorative: the text beside them says the same."""
     marked = set(mark or [])
     cells = "".join(
@@ -388,6 +388,66 @@ def channel_links_html(channel: dict) -> str:
     return f'<div class="channel-links">{links}</div>'
 
 
+def walls_svg(walls: list[int]) -> str:
+    """Trapping Rain Water: grey walls, with the water each spot can hold."""
+    size, step = 26, 29
+    top = max(walls)
+    parts = []
+    for i, wall in enumerate(walls):
+        level = min(max(walls[: i + 1]), max(walls[i:]))
+        x = i * step
+        if level > wall:
+            parts.append(
+                f'<rect class="water" x="{x - 3}" y="{(top - level) * step + 6}" width="{step + 3}" '
+                f'height="{(level - wall) * step - (6 if wall else 9)}"/>'
+            )
+        for row in range(wall):
+            parts.append(f'<rect class="wall" x="{x}" y="{(top - row - 1) * step}" width="{size}" height="{size}" rx="3"/>')
+    return (
+        f'<svg class="walls" viewBox="0 0 {len(walls) * step - 3} {top * step - 3}" aria-hidden="true">'
+        f'{"".join(parts)}</svg>'
+    )
+
+
+# x, y, width, label. The same parts as in the video: phone, servers, cache, counter, database.
+SHORTENER_BOXES = ((0, 73, 74, "Phone"), (118, 20, 84, "Server"), (118, 126, 84, "Server"),
+                   (252, 0, 108, "Cache"), (252, 73, 108, "Database"), (252, 146, 108, "Counter"))
+SHORTENER_LINES = ("M74 92L118 39", "M74 92L118 145", "M202 39L252 19", "M202 39L252 92", "M202 145L252 92", "M202 145L252 165")
+
+
+def shortener_html(feature: dict) -> str:
+    lines = "".join(f'<path d="{path}"/>' for path in SHORTENER_LINES)
+    boxes = "".join(
+        f'<rect x="{x}" y="{y}" width="{w}" height="38" rx="5"/>'
+        f'<text x="{x + w / 2:g}" y="{y + 24}" text-anchor="middle">{esc(label)}</text>'
+        for x, y, w, label in SHORTENER_BOXES
+    )
+    return (
+        '<div class="shortener" aria-hidden="true">'
+        f'<p class="long-link">{esc(feature["longLink"])}</p>'
+        f'{cells_html(list(feature["shortCode"]), list(range(len(feature["shortCode"]))))}'
+        f'<svg viewBox="-1 -1 362 186"><g class="wires">{lines}</g>{boxes}</svg></div>'
+    )
+
+
+def feature_html(feature: dict | None) -> str:
+    if not feature:
+        return ""
+    more = "".join(
+        f'<a href="{esc(check_url(link["url"], "channel feature"))}">{esc(link["label"])}</a>'
+        for link in feature.get("more", [])
+    )
+    return (
+        '<article class="feature"><div>'
+        f'<p class="feature-label">{esc(feature["label"])}</p>'
+        f'<h3>{esc(feature["title"])}</h3>'
+        f'{paragraphs_html(feature["text"])}'
+        f'<p class="feature-links"><a class="channel-btn" href="{esc(check_url(feature["url"], "channel feature"))}">'
+        f'{channel_icon("youtube")}<strong>{esc(feature["button"])}</strong></a>{more}</p>'
+        f"</div>{shortener_html(feature)}</article>"
+    )
+
+
 def channel_hero_html(channel: dict | None) -> str:
     if not channel:
         return ""
@@ -402,10 +462,17 @@ def channel_hero_html(channel: dict | None) -> str:
         if demo
         else ""
     )
+    feature = channel.get("feature")
+    feature_link = (
+        f'<p class="hero-feature"><a href="{esc(check_url(feature["url"], "channel feature"))}">'
+        f'{esc(feature["heroText"])}</a></p>'
+        if feature
+        else ""
+    )
     return (
         '<aside class="hero-channel" aria-label="Video channel">'
         f'<p class="hero-channel-line">{esc(channel["heroLine"])}</p>'
-        f"{demo_html}{channel_links_html(channel)}</aside>"
+        f"{demo_html}{feature_link}{channel_links_html(channel)}</aside>"
     )
 
 
@@ -414,12 +481,12 @@ def channel_html(channel: dict | None) -> str:
         return '<p class="empty">Nothing here yet.</p>'
     videos = "".join(
         f'<li><a href="{esc(check_url(video["url"], "channel video"))}">'
-        f'{cells_html(video["cells"], video.get("mark")) if video.get("cells") else ""}'
+        f'<span class="video-art">{walls_svg(video["walls"]) if video.get("walls") else cells_html(video.get("cells", []), video.get("mark"))}</span>'
         f'<strong>{esc(video["title"])}</strong><span>{esc(video["pattern"])}</span></a></li>'
         for video in channel.get("videos", [])
     )
     video_html = f'<ul class="channel-videos" aria-label="Recent videos">{videos}</ul>' if videos else ""
-    return f'<p class="section-lead">{esc(channel["summary"])}</p>{video_html}{channel_links_html(channel)}'
+    return f'<p class="section-lead">{esc(channel["summary"])}</p>{feature_html(channel.get("feature"))}{video_html}{channel_links_html(channel)}'
 
 
 def writing_html(writing: dict, drafts: bool) -> str:
